@@ -21,16 +21,16 @@
         font-size: 12px;
     }
 
-    /* Khung chứa mở rộng toàn màn hình và có thanh cuộn dọc */
+    /* Khung chứa lấp đầy phần còn lại của màn hình và có thanh cuộn dọc */
     .img-mgmt-container {
         width: 100%;
-        height: calc(100vh - 58px);
-        max-height: calc(100vh - 58px);
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto !important;
         overflow-x: hidden;
         background: #fff;
-        border-radius: 6px;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 8px;
         display: flex;
         flex-direction: column;
     }

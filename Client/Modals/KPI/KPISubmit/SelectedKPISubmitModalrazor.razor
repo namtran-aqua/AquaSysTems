@@ -111,9 +111,7 @@
                                 {
                                     // 🔹 Chỉ ẩn breakdown đối với HalfYear khi được tính theo cách trung bình cộng
                                     bool isHalfYear = item.HalfYear.HasValue;
-                                    bool useNewWayForHalfYear = CurrenUser.IsChangeTask && CurrenUser.ChangeTaskMonth.HasValue && isHalfYear &&
-                                                                ((CurrenUser.ChangeTaskMonth.Value == 4 && item.HalfYear.Value == 1) || 
-                                                                 (CurrenUser.ChangeTaskMonth.Value == 7 && item.HalfYear.Value == 2));
+                                    bool useNewWayForHalfYear = isHalfYear && IsUseAverageForHalfYear(item.HalfYear.Value);
                                     bool hideBreakdown = useNewWayForHalfYear && isHalfYear;
 
                                     if (item.Month.HasValue && item.Month == KPIPeriodSubmit.Month)
@@ -177,8 +175,14 @@
                                                 <div style="padding: 16px; background-color: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px; display: flex; align-items: center; gap: 10px;">
                                                     <Icon Type="check-circle" Style="color: #52c41a; font-size: 20px;" />
                                                     <div>
-                                                        <div style="font-weight: 600; font-size: 15px; color: #262626;">Điểm tổng kết Năm: @item.TotalActualScore.ToString("0.####")</div>
-                                                        <div style="color: #8c8c8c; font-size: 13px;">(Được tính theo phương thức trung bình cộng các tháng có điểm KPI thực tế do có tháng được miễn KPI)</div>
+                                                        <div style="font-weight: 600; font-size: 15px; color: #262626;">
+                                                            Điểm tổng kết Năm: @item.TotaleScore.ToString("0.####")
+                                                            @if (item.TotalActualScore > item.TotaleScore)
+                                                            {
+                                                                <span style="font-weight: 400; font-size: 12.5px; color: #8c8c8c;"> (trước cắt trần: @item.TotalActualScore.ToString("0.####"))</span>
+                                                            }
+                                                        </div>
+                                                        <div style="color: #8c8c8c; font-size: 13px;">(Được tính theo phương thức trung bình cộng điểm đã cắt trần của các tháng có KPI thực tế)</div>
                                                     </div>
                                                 </div>
                                             </Panel>

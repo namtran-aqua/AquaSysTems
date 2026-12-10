@@ -1,21 +1,577 @@
 @import url('open-iconic/font/css/open-iconic-bootstrap.min.css');
 
-html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+:root {
+    --primary-blue: #0078d4;
+    --primary-blue-hover: #005a9e;
+    --primary-accent: #0284c7;
+    --sidebar-bg: #f8fafc;
+    --sidebar-border: #e2e8f0;
+    --header-bg: #ffffff;
+    --content-bg: #f1f5f9;
+    --card-bg: #ffffff;
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --border-color: #e2e8f0;
+    --input-border: #cbd5e1;
 }
 
-h1:focus {
-    outline: none;
+html, body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-primary);
+    background-color: var(--content-bg);
+    -webkit-font-smoothing: antialiased;
 }
 
 a, .btn-link {
-    color: #0071c1;
+    color: var(--primary-accent);
 }
 
-.btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+/* Scrollbar mảnh đồng bộ InternalPortal */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+}
+
+/* =====================================================================
+   1. PAGE SHELL & UNIFIED CARD LAYOUT (đồng bộ InternalPortal)
+   ===================================================================== */
+.main-body:has(.itsm-table-fill),
+.main-body:has(.img-mgmt-container) {
+    overflow: hidden !important;
+}
+
+.main-body > div:has(.itsm-table-fill),
+.main-body > div:has(.img-mgmt-container) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Header bar trắng nối liền với khung bảng phía dưới thành 1 Card duy nhất (chỉ hiện khi .mb-3 có phần tử hiển thị) */
+.main-body > .mb-3:has(+ .itsm-table-fill):not(:has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span)),
+.main-body > div:has(> .mb-3 + .itsm-table-fill) > .mb-3:not(:has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span)) {
+    display: none !important;
+}
+
+.main-body > .mb-3:has(+ .itsm-table-fill):has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span),
+.main-body > div:has(> .mb-3 + .itsm-table-fill) > .mb-3:has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span) {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 12px 12px 0 0;
+    padding: 12px 18px;
+    margin-bottom: 0 !important;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.main-body > .mb-3:has(+ .itsm-table-fill) > div,
+.main-body > div:has(> .mb-3 + .itsm-table-fill) > .mb-3 > div {
+    margin-bottom: 0 !important;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.main-body > .mb-3:has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span) + .itsm-table-fill,
+.main-body > div > .mb-3:has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span) + .itsm-table-fill {
+    border-top: none !important;
+    border-radius: 0 0 12px 12px !important;
+}
+
+/* =====================================================================
+   2. TABLE CONTAINER, SCROLL & STICKY HEADER
+   ===================================================================== */
+.itsm-table-fill {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) div:has(.ant-table),
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table,
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table-container {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    background: var(--card-bg);
+}
+
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table-wrapper::before,
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table-wrapper::after {
+    display: none !important;
+}
+
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table-content,
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table-body {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: auto !important;
+}
+
+/* Các trang có Collapse bên trong .itsm-table-fill (ApprovalKPI, Permission, Menu, ...) */
+.main-body .itsm-table-fill:has(.ant-collapse) {
+    overflow: auto !important;
+    padding: 12px 16px;
+}
+
+.ant-collapse-content-hidden {
+    display: none !important;
+}
+
+/* Bảng sạch kiểu .epn-table */
+.main-body .ant-table {
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.main-body .ant-table-bordered > .ant-table-container {
+    border: none !important;
+}
+
+.main-body .ant-table-bordered .ant-table-thead > tr > th,
+.main-body .ant-table-bordered .ant-table-tbody > tr > td {
+    border-right: none !important;
+}
+
+.main-body .ant-table-thead > tr > th {
+    background-color: #f8fafc !important;
+    color: var(--text-secondary) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 10px 14px !important;
+    border-bottom: 2px solid var(--border-color) !important;
+    white-space: nowrap;
+}
+
+    .main-body .ant-table-thead > tr > th::before {
+        background-color: var(--border-color) !important;
+    }
+
+.main-body .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
+    padding: 9px 14px !important;
+    font-size: 13px !important;
+    color: var(--text-primary);
+    border-bottom: 1px solid #f1f5f9 !important;
+    vertical-align: middle;
+}
+
+.main-body .ant-table-tbody > tr.ant-table-measure-row,
+.main-body .ant-table-tbody > tr.ant-table-measure-row > td {
+    padding: 0 !important;
+    border: 0 !important;
+    height: 0 !important;
+    line-height: 0 !important;
+    font-size: 0 !important;
+}
+
+.main-body .ant-table-tbody > tr:not(.ant-table-measure-row):hover > td {
+    background-color: #f1f5f9 !important;
+}
+
+.main-body .itsm-table-fill .ant-table-thead > tr > th {
+    position: sticky !important;
+    top: 0;
+    z-index: 12 !important;
+}
+
+.main-body .itsm-table-fill .ant-table-thead > tr > th.ant-table-cell-fix-left,
+.main-body .itsm-table-fill .ant-table-thead > tr > th.ant-table-cell-fix-right {
+    z-index: 15 !important;
+    background-color: #f8fafc !important;
+}
+
+.main-body .ant-table-tbody > tr > td.ant-table-cell-fix-right,
+.main-body .ant-table-tbody > tr > td.ant-table-cell-fix-left {
+    background-color: #ffffff;
+}
+
+.main-body .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right,
+.main-body .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left {
+    background-color: #f1f5f9 !important;
+}
+
+.main-body .ant-table-cell-fix-right {
+    box-shadow: -3px 0 6px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* =====================================================================
+   3. PAGINATION BAR (đồng bộ .epn-pagination-bar của InternalPortal)
+   ===================================================================== */
+.main-body .itsm-table-fill .ant-table-pagination,
+.main-body .itsm-table-fill .ant-table-pagination.ant-pagination {
+    flex-shrink: 0 !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 10px 20px !important;
+    background: #ffffff !important;
+    border-top: 1px solid var(--border-color) !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 5px !important;
+    z-index: 20;
+}
+
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table-pagination,
+.main-body .itsm-table-fill:not(:has(.ant-collapse)) .ant-table-pagination.ant-pagination {
+    margin: auto 0 0 0 !important;
+}
+
+    .main-body .itsm-table-fill .ant-table-pagination .ant-pagination-total-text {
+        order: -2;
+        margin-right: 12px;
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    .main-body .itsm-table-fill .ant-table-pagination .ant-pagination-options {
+        order: -1;
+        margin-right: auto !important;
+        margin-left: 0 !important;
+    }
+
+    .main-body .itsm-table-fill .ant-pagination-item,
+    .main-body .itsm-table-fill .ant-pagination-prev,
+    .main-body .itsm-table-fill .ant-pagination-next {
+        min-width: 32px !important;
+        height: 32px !important;
+        line-height: 30px !important;
+        border-radius: 6px !important;
+        border: 1px solid var(--border-color) !important;
+        background: #ffffff !important;
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        margin: 0 !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+
+    .main-body .itsm-table-fill .ant-pagination-jump-prev,
+    .main-body .itsm-table-fill .ant-pagination-jump-next {
+        min-width: 28px !important;
+        height: 32px !important;
+        margin: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .main-body .itsm-table-fill .ant-pagination-jump-prev .ant-pagination-item-link,
+        .main-body .itsm-table-fill .ant-pagination-jump-next .ant-pagination-item-link,
+        .main-body .itsm-table-fill .ant-pagination-jump-prev .ant-pagination-item-container,
+        .main-body .itsm-table-fill .ant-pagination-jump-next .ant-pagination-item-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none !important;
+            background: transparent !important;
+        }
+
+        .main-body .itsm-table-fill .ant-pagination-jump-prev .ant-pagination-item-ellipsis,
+        .main-body .itsm-table-fill .ant-pagination-jump-next .ant-pagination-item-ellipsis {
+            color: #94a3b8;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+    .main-body .itsm-table-fill .ant-pagination-item a {
+        color: #334155 !important;
+        padding: 0 6px;
+    }
+
+    .main-body .itsm-table-fill .ant-pagination-prev .ant-pagination-item-link,
+    .main-body .itsm-table-fill .ant-pagination-next .ant-pagination-item-link {
+        border: none !important;
+        background: transparent !important;
+        color: #334155 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .main-body .itsm-table-fill .ant-pagination-item:hover,
+    .main-body .itsm-table-fill .ant-pagination-prev:not(.ant-pagination-disabled):hover,
+    .main-body .itsm-table-fill .ant-pagination-next:not(.ant-pagination-disabled):hover {
+        background: #f1f5f9 !important;
+        border-color: var(--input-border) !important;
+        color: #0f172a !important;
+    }
+
+    .main-body .itsm-table-fill .ant-pagination-item-active {
+        background: var(--primary-blue) !important;
+        border-color: var(--primary-blue) !important;
+        box-shadow: 0 2px 4px rgba(0, 120, 212, 0.25);
+    }
+
+        .main-body .itsm-table-fill .ant-pagination-item-active a {
+            color: #ffffff !important;
+        }
+
+    .main-body .itsm-table-fill .ant-pagination-disabled {
+        opacity: 0.45;
+    }
+
+    .main-body .itsm-table-fill .ant-pagination-options .ant-select-selector {
+        height: 32px !important;
+        min-height: 32px !important;
+        border-radius: 6px !important;
+        border: 1px solid var(--input-border) !important;
+        font-size: 12.5px !important;
+        display: flex;
+        align-items: center;
+    }
+
+/* =====================================================================
+   4. BUTTONS, INPUTS & ACTION BUTTONS (đồng bộ InternalPortal)
+   ===================================================================== */
+.btn-primary,
+.ant-btn-primary {
+    background-color: var(--primary-blue) !important;
+    border-color: var(--primary-blue) !important;
+    color: #ffffff !important;
+    border-radius: 6px !important;
+    height: 34px;
+    padding: 0 15px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 2px 4px rgba(0, 120, 212, 0.22);
+    transition: all 0.16s ease;
+}
+
+    .btn-primary:hover:not(:disabled),
+    .ant-btn-primary:hover:not(:disabled) {
+        background-color: var(--primary-blue-hover) !important;
+        border-color: var(--primary-blue-hover) !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0, 120, 212, 0.3);
+    }
+
+.main-body .custom-button-type {
+    height: 34px !important;
+    font-size: 13px !important;
+    padding: 0 14px !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.main-body .ant-btn {
+    border-radius: 6px !important;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.main-body .ant-btn-default,
+.main-body button:not([class]) {
+    background: #ffffff !important;
+    color: var(--primary-blue) !important;
+    border: 1px solid var(--input-border) !important;
+    border-radius: 6px !important;
+    height: 34px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: all 0.15s ease;
+}
+
+    .main-body .ant-btn-default:hover:not(:disabled),
+    .main-body button:not([class]):hover:not(:disabled) {
+        background: #eff6ff !important;
+        border-color: var(--primary-blue) !important;
+        color: var(--primary-blue-hover) !important;
+    }
+
+.main-body .btn-success {
+    background-color: #059669 !important;
+    border-color: #059669 !important;
+    color: #ffffff !important;
+    height: 34px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+    .main-body .btn-success:hover:not(:disabled) {
+        background-color: #047857 !important;
+        border-color: #047857 !important;
+    }
+
+/* Nút Action nhỏ trong bảng: kiểu outline bo góc như UserManual */
+.main-body .ant-table-tbody .ant-btn,
+.main-body .ant-table-tbody .btn-custom {
+    height: 26px !important;
+    min-width: 28px !important;
+    padding: 0 7px !important;
+    border-radius: 5px !important;
+    font-size: 12px !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+    .main-body .ant-table-tbody .ant-btn-primary {
+        background: #ffffff !important;
+        color: var(--primary-blue) !important;
+        border: 1px solid #93c5fd !important;
+    }
+
+        .main-body .ant-table-tbody .ant-btn-primary:hover:not(:disabled) {
+            background: #eff6ff !important;
+            border-color: var(--primary-blue) !important;
+            color: var(--primary-blue-hover) !important;
+        }
+
+    .main-body .ant-table-tbody .ant-btn-default:not(.ant-btn-dangerous) {
+        background: #ffffff !important;
+        color: var(--text-secondary) !important;
+        border: 1px solid var(--input-border) !important;
+    }
+
+        .main-body .ant-table-tbody .ant-btn-default:not(.ant-btn-dangerous):hover:not(:disabled) {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+            border-color: #94a3b8 !important;
+        }
+
+    .main-body .ant-table-tbody .ant-btn-dangerous {
+        background: #ffffff !important;
+        color: #dc2626 !important;
+        border: 1px solid #fca5a5 !important;
+    }
+
+        .main-body .ant-table-tbody .ant-btn-dangerous:hover:not(:disabled) {
+            background: #fef2f2 !important;
+            border-color: #dc2626 !important;
+        }
+
+    .main-body .ant-table-tbody .ant-btn:disabled,
+    .main-body .ant-table-tbody .ant-btn[disabled] {
+        opacity: 0.45 !important;
+        cursor: not-allowed !important;
+    }
+
+/* Inputs, Selects & DatePickers */
+.main-body .ant-input,
+.main-body .ant-input-affix-wrapper,
+.main-body .ant-select:not(.ant-select-customize-input):not(.ant-select-multiple) .ant-select-selector,
+.main-body .ant-picker {
+    height: 34px !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--input-border) !important;
+    font-size: 13px !important;
+    color: var(--text-primary);
+}
+
+.main-body .ant-select-multiple .ant-select-selector {
+    min-height: 34px !important;
+    height: auto !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--input-border) !important;
+    font-size: 13px !important;
+}
+
+.main-body .ant-input-affix-wrapper > input.ant-input {
+    height: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+    .main-body .ant-input:focus,
+    .main-body .ant-input-affix-wrapper-focused,
+    .main-body .ant-select-focused .ant-select-selector,
+    .main-body .ant-picker-focused {
+        border-color: var(--primary-accent) !important;
+        box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15) !important;
+    }
+
+/* Modal đồng bộ */
+.ant-modal-content {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+}
+
+.ant-modal-header {
+    border-bottom: 1px solid var(--border-color);
+    padding: 14px 20px;
+}
+
+.ant-modal-title {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ant-modal-body .mb-3:not(:has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span)) {
+    display: none !important;
+}
+
+.ant-modal .ant-table-content {
+    min-height: 0 !important;
+}
+
+.ant-modal .ant-table-pagination {
+    position: static !important;
+    width: auto !important;
+    box-shadow: none !important;
+    background: transparent !important;
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {

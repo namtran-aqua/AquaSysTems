@@ -1,4 +1,4 @@
-﻿using AquaSolution.Data.Data.Entities.Admin;
+using AquaSolution.Data.Data.Entities.Admin;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -41,6 +41,8 @@ namespace AquaSolution.Data.Data.MappingConfigurations.Admin
                    .OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.FlowApproval)
                      .HasDefaultValue(0);
+            builder.Property(e => e.HaveKPI)
+                   .HasDefaultValue(true);
         }
     }
 }

@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Threading.Tasks;
 using AntDesign;
 using AquaSolution.Client.Modals.KPI.ScopeManagement;
+using AquaSolution.Shared.Administration.UserManagements;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Enum.KPIType;
 using AquaSolution.Shared.KPI.Scope;
@@ -18,6 +19,7 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
         [Inject] private HttpClient Http { get; set; }
 
         private KPIScopeModal scopeModal;
+        private HaveKpiModal haveKpiModal;
 
         // Scopes data & filter
         private List<KPIScopeDto> allScopes = new();
@@ -73,36 +75,30 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
             new() { Value = "COMPLIANT", Label = "Đầy đủ KPI" }
         };
 
-        // Missing KPI Data & Filters (Tab 3)
+        // Tab 3: Missing KPI Data & Filters
+        public class MonthFilterItem
+        {
+            public int Value { get; set; }
+            public string Label { get; set; } = string.Empty;
+        }
+
         private int missingFilterYear = DateTime.Now.Year;
         private Guid? missingDepartmentId;
-        private string missingMonthFilterStr = "0";
+        private IEnumerable<int> selectedMissingMonths = Array.Empty<int>();
+        private string missingMonthFilterMode = "INCLUDE";
+        private List<FilterOptionItem> missingMonthFilterModeOptions = new()
+        {
+            new() { Value = "INCLUDE", Label = "Thiếu các tháng" },
+            new() { Value = "EXCLUDE", Label = "Ngoại trừ tháng" }
+        };
         private string missingSearchKeyword = string.Empty;
         private List<KPIComplianceMatrixDto> allMissingData = new();
         private List<KPIComplianceMatrixDto> filteredMissingData = new();
         private bool isLoadingMissing = false;
 
-        private int missingTabTotalUsers = 0;
-        private int missingTabCompliantUsers = 0;
-        private int missingTabPendingUsers = 0;
-        private int missingTabMissingUsers = 0;
-
-        private List<FilterOptionItem> missingMonthOptions = new()
-        {
-            new() { Value = "0", Label = "-- Tất cả các tháng thiếu --" },
-            new() { Value = "1", Label = "Thiếu Tháng 1" },
-            new() { Value = "2", Label = "Thiếu Tháng 2" },
-            new() { Value = "3", Label = "Thiếu Tháng 3" },
-            new() { Value = "4", Label = "Thiếu Tháng 4" },
-            new() { Value = "5", Label = "Thiếu Tháng 5" },
-            new() { Value = "6", Label = "Thiếu Tháng 6" },
-            new() { Value = "7", Label = "Thiếu Tháng 7" },
-            new() { Value = "8", Label = "Thiếu Tháng 8" },
-            new() { Value = "9", Label = "Thiếu Tháng 9" },
-            new() { Value = "10", Label = "Thiếu Tháng 10" },
-            new() { Value = "11", Label = "Thiếu Tháng 11" },
-            new() { Value = "12", Label = "Thiếu Tháng 12" }
-        };
+        private List<MonthFilterItem> missingMonthOptions = Enumerable.Range(1, 12)
+            .Select(m => new MonthFilterItem { Value = m, Label = $"Tháng {m}" })
+            .ToList();
 
         protected override async Task OnInitializedAsync()
         {
@@ -211,6 +207,7 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
                 var kw = searchKeyword.Trim().ToLower();
                 query = query.Where(s => (s.UserName != null && s.UserName.ToLower().Contains(kw))
                                       || (s.UserFullName != null && s.UserFullName.ToLower().Contains(kw))
+                                      || (s.FactoryName != null && s.FactoryName.ToLower().Contains(kw))
                                       || (s.DepartmentName != null && s.DepartmentName.ToLower().Contains(kw)));
             }
 
@@ -274,6 +271,7 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
                 var kw = matrixSearchKeyword.Trim().ToLower();
                 query = query.Where(m => (m.UserName != null && m.UserName.ToLower().Contains(kw))
                                       || (m.UserFullName != null && m.UserFullName.ToLower().Contains(kw))
+                                      || (m.FactoryName != null && m.FactoryName.ToLower().Contains(kw))
                                       || (m.DepartmentName != null && m.DepartmentName.ToLower().Contains(kw))
                                       || (m.PositionName != null && m.PositionName.ToLower().Contains(kw)));
             }
@@ -289,9 +287,26 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
             await LoadMissingData();
         }
 
-        private void OnMissingMonthFilterChanged()
+        private void OnMissingMonthsChanged(IEnumerable<int> values)
+        {
+            selectedMissingMonths = values?.ToList() ?? new List<int>();
+            ApplyMissingFilter();
+        }
+
+        private void OnMissingMonthFilterModeChanged()
         {
             ApplyMissingFilter();
+        }
+
+        private List<int> GetDisplayMissingMonths(KPIComplianceMatrixDto item)
+        {
+            if (item?.MissingMonthNumbers == null) return new List<int>();
+            if (missingMonthFilterMode == "EXCLUDE" && selectedMissingMonths != null && selectedMissingMonths.Any())
+            {
+                var excluded = selectedMissingMonths.ToHashSet();
+                return item.MissingMonthNumbers.Where(m => !excluded.Contains(m)).ToList();
+            }
+            return item.MissingMonthNumbers;
         }
 
         private void MissingSearchInputChanged(ChangeEventArgs e)
@@ -311,11 +326,7 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
                 var result = await Http.GetFromJsonAsync<List<KPIComplianceMatrixDto>>(url);
                 var list = result ?? new();
 
-                missingTabTotalUsers = list.Count;
-                missingTabCompliantUsers = list.Count(m => m.TotalMissingMonths == 0 && m.TotalPendingMonths == 0);
-                missingTabPendingUsers = list.Count(m => m.TotalPendingMonths > 0);
                 allMissingData = list.Where(m => m.TotalMissingMonths > 0).ToList();
-                missingTabMissingUsers = allMissingData.Count;
 
                 ApplyMissingFilter();
             }
@@ -334,9 +345,18 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
         {
             var query = allMissingData.AsEnumerable();
 
-            if (int.TryParse(missingMonthFilterStr, out var m) && m > 0)
+            var selectedList = selectedMissingMonths?.ToList() ?? new List<int>();
+            if (selectedList.Count > 0)
             {
-                query = query.Where(x => x.MissingMonthNumbers.Contains(m));
+                if (missingMonthFilterMode == "EXCLUDE")
+                {
+                    var excludedSet = selectedList.ToHashSet();
+                    query = query.Where(x => x.MissingMonthNumbers != null && x.MissingMonthNumbers.Any(m => !excludedSet.Contains(m)));
+                }
+                else
+                {
+                    query = query.Where(x => x.MissingMonthNumbers != null && selectedList.All(m => x.MissingMonthNumbers.Contains(m)));
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(missingSearchKeyword))
@@ -344,6 +364,7 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
                 var kw = missingSearchKeyword.Trim().ToLower();
                 query = query.Where(x => (x.UserName != null && x.UserName.ToLower().Contains(kw))
                                       || (x.UserFullName != null && x.UserFullName.ToLower().Contains(kw))
+                                      || (x.FactoryName != null && x.FactoryName.ToLower().Contains(kw))
                                       || (x.DepartmentName != null && x.DepartmentName.ToLower().Contains(kw))
                                       || (x.PositionName != null && x.PositionName.ToLower().Contains(kw)));
             }
@@ -355,6 +376,46 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
         private async Task OpenCreateModal()
         {
             await scopeModal.ShowModal();
+        }
+
+        private async Task OpenHaveKpiModal()
+        {
+            await haveKpiModal.ShowModal(departments);
+        }
+
+        private async Task DisableHaveKpiForUser(KPIComplianceMatrixDto userItem)
+        {
+            if (userItem == null) return;
+
+            var confirm = await JS.InvokeAsync<bool>("confirm",
+                $"Xác nhận tắt HaveKPI cho nhân viên {userItem.UserFullName} ({userItem.UserName})?\nNhân viên này sẽ không còn thuộc diện đánh giá KPI.");
+            if (!confirm) return;
+
+            try
+            {
+                var dto = new UpdateHaveKpiDto
+                {
+                    UserId = userItem.UserId,
+                    HaveKPI = false
+                };
+                var response = await Http.PutAsJsonAsync("api/user/update-have-kpi", dto);
+                if (response.IsSuccessStatusCode)
+                {
+                    await Message.Success($"Đã tắt HaveKPI cho {userItem.UserFullName}.");
+                    await LoadScopes();
+                    await LoadMatrixData();
+                    await LoadMissingData();
+                }
+                else
+                {
+                    var err = await response.Content.ReadAsStringAsync();
+                    await Message.Error($"Không thể cập nhật HaveKPI: {err}");
+                }
+            }
+            catch (Exception ex)
+            {
+                await Message.Error($"Lỗi: {ex.Message}");
+            }
         }
 
         private async Task OpenCreateModalForUser(KPIComplianceMatrixDto userItem)

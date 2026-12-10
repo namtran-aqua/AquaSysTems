@@ -1,4 +1,4 @@
-﻿
+
 using AquaSolution.Data.Data.Entities.Scraps;
 using AquaSolution.Data.Entities.Scraps;
 using Microsoft.EntityFrameworkCore;
@@ -38,8 +38,17 @@ namespace AquaSolution.Data.Data.MappingConfigurations.Scraps
                  .HasColumnType("decimal(18,4)")
                  .HasDefaultValue(0m);
             builder.Property(x => x.Reson)
-       .HasMaxLength(3000);
-
+               .HasMaxLength(3000);
+            builder.Property(x => x.WarehouseLocation)
+               .HasMaxLength(100);
+            builder.Property(x => x.ImageUrl)
+               .HasMaxLength(1000);
+            builder.Property(x => x.WasteType)
+               .HasMaxLength(100);
+            builder.Property(x => x.WasteCode)
+               .HasMaxLength(50);
+            builder.Property(x => x.WasteName)
+               .HasMaxLength(255);
 
         }
     }

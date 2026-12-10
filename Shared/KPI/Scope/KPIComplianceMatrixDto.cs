@@ -8,6 +8,8 @@ namespace AquaSolution.Shared.KPI.Scope
         public Guid UserId { get; set; }
         public string UserName { get; set; }
         public string UserFullName { get; set; }
+        public Guid? FactoryId { get; set; }
+        public string FactoryName { get; set; } = string.Empty;
         public Guid? DepartmentId { get; set; }
         public string DepartmentName { get; set; }
         public int Year { get; set; }

@@ -459,7 +459,7 @@
     private List<UserFeedbackDto> feedbacks = new();
     private List<string> factories = new();
     private List<string> departments = new();
-    private UserFeedbackFilterDto filter = new() { PageIndex = 1, PageSize = 10 };
+    private UserFeedbackFilterDto filter = new() { PageIndex = 1, PageSize = 20 };
     private int totalCount = 0;
     private bool isLoading = false;
 
@@ -626,7 +626,7 @@
 
     private async Task ResetFilter()
     {
-        filter = new UserFeedbackFilterDto { PageIndex = 1, PageSize = 10 };
+        filter = new UserFeedbackFilterDto { PageIndex = 1, PageSize = 20 };
         await LoadData(1);
     }
 

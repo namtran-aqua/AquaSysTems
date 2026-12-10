@@ -15,6 +15,7 @@ namespace AquaSolution.Server.Services.Administration.UserService
         Task<bool> CreatedAsync(CreatedAndUpdateUserDto createdUserDto);
         Task<bool> DeleteAsync(Guid userId);
         Task<bool> UpdateAsync(CreatedAndUpdateUserDto createdUserDto);
+        Task<bool> UpdateHaveKpiAsync(Guid userId, bool haveKpi);
         Task<bool> ChangePasswordAsync(ChangePassRequest changePassRequest);
         Task<bool> ChangeAvataAsync(AvataDto avataDto);
         Task<List<UserContributerDto>> GetContributer();

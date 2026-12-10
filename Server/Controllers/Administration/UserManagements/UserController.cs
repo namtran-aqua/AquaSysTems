@@ -1,4 +1,4 @@
-﻿using AquaSolution.Server.Services.Administration.UserService;
+using AquaSolution.Server.Services.Administration.UserService;
 using AquaSolution.Server.SignalR;
 using AquaSolution.Shared.Administration.UserManagements;
 using AquaSolution.Shared.CommonDto;
@@ -79,6 +79,19 @@ namespace AquaSolution.Server.Controllers.Administration.UserManagements
                 return Ok(new { success = true, message = "Cập nhật thành công" });
 
             return BadRequest(new { success = false, message = "Cập nhật thất bại" });
+        }
+
+        [HttpPut("update-have-kpi")]
+        public async Task<IActionResult> UpdateHaveKpi([FromBody] UpdateHaveKpiDto dto)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var result = await _userService.UpdateHaveKpiAsync(dto.UserId, dto.HaveKPI);
+            if (result)
+                return Ok(new { success = true, message = "Cập nhật HaveKPI thành công" });
+
+            return NotFound(new { success = false, message = "User không tồn tại" });
         }
 
         [HttpPut("update-avatar")]

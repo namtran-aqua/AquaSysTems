@@ -217,6 +217,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
                 FactoryName = factory?.Name,
                 PositionName = position?.Name,
                 IsActive = user.IsActive,
+                HaveKPI = user.HaveKPI,
                 ManagerWorkDay = manager?.WorkDayId,
                 PositionType = position?.Type,
                 IsChangeTask = user.IsChangeTask,
@@ -348,6 +349,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
                             PositionName = position.Name,
                             ManagerName = manager.FullName,
                             IsActive = u.IsActive,
+                            HaveKPI = u.HaveKPI,
                             ManagerWorkDay = manager.WorkDayId,
                             PositionType = position.Type,
                             FlowApproval = u.FlowApproval,
@@ -485,6 +487,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
                 NormalizedEmail = createdUserDto.Email?.ToUpper(),
                 DepartmentId = createdUserDto.DepartmentId,
                 IsActive = true,
+                HaveKPI = createdUserDto.HaveKPI,
                 CreatedTime = DateTime.Now,
                 CreatedBy = createdUserDto.CreatedBy,
                 FactoryId = createdUserDto.FactoryId,
@@ -557,6 +560,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
             user.GroupId = updateUserDto.GroupId;
             user.NormalizedEmail = updateUserDto.Email?.ToUpper();
             user.IsActive = updateUserDto.IsActive;
+            user.HaveKPI = updateUserDto.HaveKPI;
             user.UpdateBy = updateUserDto.UpdateBy;
             user.UpdatedTime = updateUserDto.UpdatedTime;
             user.DepartmentId = updateUserDto.DepartmentId;
@@ -920,5 +924,16 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
             await transaction.RollbackAsync();
             throw;
         }
+    }
+
+    public async Task<bool> UpdateHaveKpiAsync(Guid userId, bool haveKpi)
+    {
+        var user = await _userRepo.FirstOrDefaultAsync(x => x.Id == userId && !x.IsDeleted);
+        if (user == null)
+            return false;
+
+        user.HaveKPI = haveKpi;
+        user.UpdatedTime = DateTime.Now;
+        return await _userRepo.UpdateAsync(user);
     }
 }

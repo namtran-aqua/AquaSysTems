@@ -483,6 +483,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                 x.Year == year &&
                 x.Month == null && x.Quarter == null && x.HalfYear == null &&
                 x.kPITotalScoreType == KPITotalScoreType.Staff &&
+                x.IsActive &&
                 (x.Status == StatusKPIRequestType.Approved || x.Status == StatusKPIRequestType.WaitingForApproval));
 
             if (activeYearScore != null)
@@ -504,20 +505,40 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             var user = await _userRepo.FirstOrDefaultAsync(x => x.Id == userId);
             bool isChangeTask = user?.IsChangeTask ?? false;
 
+            decimal ceilingValue = 0;
+            if (user != null && user.FactoryId.HasValue)
+            {
+                var ceilingLevel = await _context.tbl_CeilingLevels
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.FactoryId == user.FactoryId.Value && x.IsActive);
+                if (ceilingLevel != null && ceilingLevel.CeilingLevelValue > 0)
+                {
+                    ceilingValue = ceilingLevel.CeilingLevelValue;
+                }
+            }
+
             KPITotalScore yearScore;
             if (precheck.IsFullYearScenario && !isChangeTask)
             {
                 // Kịch bản 1: Đủ 12 tháng làm việc có điểm thực tế VÀ KHÔNG thay đổi nhiệm vụ
                 var dto = dtos.KPITotalScore.FirstOrDefault(x => x.Month == null && x.Quarter == null && x.HalfYear == null && x.Year == year);
+                if (dto == null)
+                {
+                    throw new InvalidOperationException($"Không tìm thấy dữ liệu tổng điểm KPI Năm {year} từ client.");
+                }
+
+                decimal rawScore = dto.TotalActualScore > 0 ? dto.TotalActualScore : dto.TotaleScore;
+                decimal cappedScore = (ceilingValue > 0 && dto.TotaleScore > ceilingValue) ? ceilingValue : dto.TotaleScore;
+
                 yearScore = new KPITotalScore
                 {
                     Id = Guid.NewGuid(),
                     SubmitId = submitId,
-                    KPIScore = dto?.KPIScore ?? 0,
-                    KeyTaskScore = dto?.KeyTaskScore ?? 0,
-                    OMGScore = dto?.OMGScore ?? 0,
-                    TotaleScore = dto?.TotaleScore ?? 0,
-                    TotalActualScore = dto?.TotalActualScore ?? 0,
+                    KPIScore = dto.KPIScore,
+                    KeyTaskScore = dto.KeyTaskScore,
+                    OMGScore = dto.OMGScore,
+                    TotaleScore = cappedScore,
+                    TotalActualScore = rawScore,
                     Status = StatusKPIRequestType.WaitingForApproval,
                     Month = null,
                     Quarter = null,
@@ -526,13 +547,13 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     CreatedBy = userId,
                     CreatedDate = DateTime.Now,
                     IsActive = true,
-                    Title = dto?.Title ?? (user != null ? $"EMC - {year} - {user.FullName}" : $"EMC - {year}"),
+                    Title = dto.Title ?? (user != null ? $"EMC - {year} - {user.FullName}" : $"EMC - {year}"),
                     kPITotalScoreType = KPITotalScoreType.Staff
                 };
             }
             else
             {
-                // Kịch bản 2: Có tháng miễn KPI thực tế HOẶC isChangeTask = true -> Trung bình cộng các tháng có điểm thực tế (T1..T11 đã duyệt + T12 đang nộp)
+                // Kịch bản 2: Có tháng miễn KPI thực tế HOẶC isChangeTask = true -> Trung bình cộng điểm ĐÃ CẮT TRẦN của các tháng có KPI thực tế (T1..T11 đã duyệt + T12 đang nộp)
                 var month12Score = totalScores.FirstOrDefault(x => x.Month == 12);
                 var approvedPoints = new List<decimal>();
 
@@ -552,9 +573,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     .Select(g =>
                     {
                         var top = g.OrderByDescending(x => x.CreatedDate).First();
-                        return (top.TotalActualScore.HasValue && top.TotalActualScore.Value > 0)
-                            ? top.TotalActualScore.Value
-                            : (top.TotaleScore ?? 0);
+                        return top.TotaleScore ?? top.TotalActualScore ?? 0;
                     })
                     .ToList();
 
@@ -562,27 +581,13 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
 
                 if (month12Score != null)
                 {
-                    var m12Val = (month12Score.TotalActualScore.HasValue && month12Score.TotalActualScore.Value > 0)
-                        ? month12Score.TotalActualScore.Value
-                        : (month12Score.TotaleScore ?? 0);
+                    var m12Val = month12Score.TotaleScore ?? month12Score.TotalActualScore ?? 0;
                     approvedPoints.Add(m12Val);
                 }
 
                 decimal avgScore = approvedPoints.Any()
                     ? Math.Round(approvedPoints.Average(), 4, MidpointRounding.AwayFromZero)
                     : 0;
-
-                decimal ceilingValue = 0;
-                if (user != null && user.FactoryId.HasValue)
-                {
-                    var ceilingLevel = await _context.tbl_CeilingLevels
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(x => x.FactoryId == user.FactoryId.Value && x.IsActive);
-                    if (ceilingLevel != null && ceilingLevel.CeilingLevelValue > 0)
-                    {
-                        ceilingValue = ceilingLevel.CeilingLevelValue;
-                    }
-                }
 
                 decimal finalScore = (ceilingValue > 0 && avgScore > ceilingValue) ? ceilingValue : avgScore;
 
@@ -593,8 +598,8 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     KPIScore = 0,
                     KeyTaskScore = 0,
                     OMGScore = 0,
-                    TotaleScore = avgScore,
-                    TotalActualScore = finalScore,
+                    TotaleScore = finalScore,
+                    TotalActualScore = avgScore,
                     Status = StatusKPIRequestType.WaitingForApproval,
                     Month = null,
                     Quarter = null,
@@ -757,7 +762,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                 {
                     item.IsApproved = true;
                     item.StatusName = "Đã duyệt";
-                    item.Score = scoreRec.TotalActualScore ?? scoreRec.TotaleScore ?? 0;
+                    item.Score = scoreRec.TotaleScore ?? scoreRec.TotalActualScore ?? 0;
                 }
                 else if (result.EffectiveExemptMonths.Contains(m))
                 {
@@ -823,7 +828,9 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             // 6. TIÊU CHÍ QUÝ 4 (Q4: Tháng 10, 11, 12 - Phương án A: Cần >= 2 tháng có điểm thực tế)
             var existingQ4 = await _context.tbl_KPITotalScores
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.CreatedBy == userId && x.Year == year && x.Quarter == 4 && (x.Status == StatusKPIRequestType.Approved || x.Status == StatusKPIRequestType.WaitingForApproval) && x.IsActive);
+                .Where(x => x.CreatedBy == userId && x.Year == year && x.Quarter == 4 && (x.Status == StatusKPIRequestType.Approved || x.Status == StatusKPIRequestType.WaitingForApproval) && x.IsActive)
+                .OrderByDescending(x => x.CreatedDate)
+                .FirstOrDefaultAsync();
 
             var q4Months = new[] { 10, 11, 12 }.Where(m => approvedMonthMap.ContainsKey(m)).ToList();
             if (existingQ4 != null)
@@ -834,7 +841,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             else if (q4Months.Count >= 2)
             {
                 result.CanCalculateQ4 = true;
-                decimal q4Avg = q4Months.Average(m => approvedMonthMap[m].TotalActualScore ?? approvedMonthMap[m].TotaleScore ?? 0);
+                decimal q4Avg = q4Months.Average(m => approvedMonthMap[m].TotaleScore ?? approvedMonthMap[m].TotalActualScore ?? 0);
                 q4Avg = Math.Round(q4Avg, 4, MidpointRounding.AwayFromZero);
                 decimal q4Final = (ceilingValue > 0 && q4Avg > ceilingValue) ? ceilingValue : q4Avg;
 
@@ -843,8 +850,8 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     Title = $"EMC - Q4 - {year} - {user.FullName} - (TB {q4Months.Count} tháng có KPI)",
                     Year = year,
                     Quarter = 4,
-                    TotaleScore = q4Avg,
-                    TotalActualScore = q4Final,
+                    TotaleScore = q4Final,
+                    TotalActualScore = q4Avg,
                     CreatedBy = userId
                 };
                 result.Q4Reason = $"Đủ điều kiện: Có {q4Months.Count}/3 tháng có điểm thực tế trong Quý 4 (đạt yêu cầu >= 2 tháng).";
@@ -866,17 +873,26 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                 .OrderByDescending(x => x.CreatedDate)
                 .FirstOrDefaultAsync();
 
+            decimal? effectiveQ4Score = null;
+            if (result.CanCalculateQ4 && result.Q4Score != null)
+            {
+                effectiveQ4Score = result.Q4Score.TotaleScore;
+            }
+            else if (existingQ4 != null && existingQ4.Status == StatusKPIRequestType.Approved)
+            {
+                effectiveQ4Score = existingQ4.TotaleScore ?? existingQ4.TotalActualScore ?? 0;
+            }
+
             if (existingH2 != null)
             {
                 result.CanCalculateH2 = false;
                 result.H2Reason = $"Bán niên 2 đã được tạo hoặc đang chờ phê duyệt ({existingH2.Status}).";
             }
-            else if (result.CanCalculateQ4 && q3ScoreRec != null && result.Q4Score != null)
+            else if (q3ScoreRec != null && effectiveQ4Score.HasValue)
             {
                 result.CanCalculateH2 = true;
-                decimal q3Score = q3ScoreRec.TotalActualScore ?? q3ScoreRec.TotaleScore ?? 0;
-                decimal q4Score = result.Q4Score.TotalActualScore;
-                decimal h2Avg = Math.Round((q3Score + q4Score) / 2, 4, MidpointRounding.AwayFromZero);
+                decimal q3Score = q3ScoreRec.TotaleScore ?? q3ScoreRec.TotalActualScore ?? 0;
+                decimal h2Avg = Math.Round((q3Score + effectiveQ4Score.Value) / 2, 4, MidpointRounding.AwayFromZero);
                 decimal h2Final = (ceilingValue > 0 && h2Avg > ceilingValue) ? ceilingValue : h2Avg;
 
                 result.H2Score = new KPITotalScoreDto
@@ -884,13 +900,18 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     Title = $"EMC - H2 - {year} - {user.FullName} - (Tổng hợp Q3 & Q4)",
                     Year = year,
                     HalfYear = 2,
-                    TotaleScore = h2Avg,
-                    TotalActualScore = h2Final,
+                    TotaleScore = h2Final,
+                    TotalActualScore = h2Avg,
                     CreatedBy = userId
                 };
                 result.H2Reason = "Đủ điều kiện: Đã có điểm Quý 3 và Quý 4 đạt chuẩn.";
             }
-            else if (!result.CanCalculateQ4)
+            else if (existingQ4 != null && existingQ4.Status == StatusKPIRequestType.WaitingForApproval)
+            {
+                result.CanCalculateH2 = false;
+                result.H2Reason = "Quý 4 đang chờ phê duyệt nên chưa thể tính Bán niên 2.";
+            }
+            else if (!effectiveQ4Score.HasValue)
             {
                 result.CanCalculateH2 = false;
                 result.H2Reason = "Quý 4 không đủ điều kiện tính nên không tính Bán niên 2 (theo quy định hệ thống HalfYear cần cả 2 Quý).";
@@ -905,7 +926,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             if (result.IsEligible)
             {
                 result.CanCalculateYear = true;
-                decimal yearAvg = approvedMonthMap.Values.Average(s => s.TotalActualScore ?? s.TotaleScore ?? 0);
+                decimal yearAvg = approvedMonthMap.Values.Average(s => s.TotaleScore ?? s.TotalActualScore ?? 0);
                 yearAvg = Math.Round(yearAvg, 4, MidpointRounding.AwayFromZero);
                 decimal yearFinal = (ceilingValue > 0 && yearAvg > ceilingValue) ? ceilingValue : yearAvg;
 
@@ -913,11 +934,11 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                 {
                     Title = $"EMC - {year} - {user.FullName} (Automatic calculation)",
                     Year = year,
-                    TotaleScore = yearAvg,
-                    TotalActualScore = yearFinal,
+                    TotaleScore = yearFinal,
+                    TotalActualScore = yearAvg,
                     CreatedBy = userId
                 };
-                result.YearReason = $"Kịch bản miễn giảm: Tính trung bình cộng của {approvedMonthMap.Count} tháng có điểm thực tế ({string.Join(", ", approvedMonthMap.Keys.OrderBy(m => m).Select(m => "T" + m))}).";
+                result.YearReason = $"Kịch bản miễn giảm: Tính trung bình cộng điểm đã cắt trần của {approvedMonthMap.Count} tháng có KPI thực tế ({string.Join(", ", approvedMonthMap.Keys.OrderBy(m => m).Select(m => "T" + m))}).";
             }
             else
             {
@@ -1044,7 +1065,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                 await _kpiRequestRepo.InsertAsync(request);
 
                 // 5. Tạo flow phê duyệt tới Quản lý
-                await CreatedRequest(submitId, totalScores);
+                await CreatedRequest(submitId, totalScores, request.Title);
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -1062,9 +1083,12 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
         {
             var allTaskIds = dtos.HandleActual.Select(x => x.TaskId).Distinct().ToList();
 
-            var userTasks = await _userTaskepo.Query()
+            var userTaskList = await _userTaskepo.Query()
                 .Where(x => allTaskIds.Contains(x.KPITaskId) && x.UserId == userId)
-                .ToDictionaryAsync(x => x.KPITaskId, x => x);
+                .ToListAsync();
+            var userTasks = userTaskList
+                .GroupBy(x => x.KPITaskId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.IsActive).ThenByDescending(x => x.CreatedDate).First());
 
             var targets = await _kpiTargeRepo.GetAllAsync();
 
@@ -1130,10 +1154,12 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             }
         }
 
-        private async Task CreatedRequest(Guid submitId, List<KPITotalScore> totalScores)
+        private async Task CreatedRequest(Guid submitId, List<KPITotalScore> totalScores, string? overrideTitle = null)
         {
             var kpi = totalScores.FirstOrDefault(x => x.Month != null) ?? totalScores.FirstOrDefault();
             if (kpi == null) throw new Exception("Không tìm thấy KPI");
+
+            var taskTitle = !string.IsNullOrWhiteSpace(overrideTitle) ? overrideTitle : kpi.Title;
 
             var user = await _userRepo.FirstOrDefaultAsync(x => x.Id == kpi.CreatedBy);
             if (user == null) throw new Exception("Không tìm thấy user");
@@ -1159,7 +1185,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     {
                         Id = Guid.NewGuid(),
                         SubmitId = submitId,
-                        Title = kpi.Title,
+                        Title = taskTitle,
                         RequesterId = kpi.CreatedBy,
                         StatusType = flow.CurrentStep == 1
                             ? EApprovalStatusType.InReview
@@ -1190,7 +1216,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     {
                         Id = Guid.NewGuid(),
                         SubmitId = submitId,
-                        Title = kpi.Title,
+                        Title = taskTitle,
                         RequesterId = kpi.CreatedBy,
                         StatusType = EApprovalStatusType.InReview, // luôn review ngay
                         ApprovedBy = null,
@@ -1500,13 +1526,21 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             var formulas = (await _formulaRepo.GetAllAsync())
                 .Where(f => formulaIds.Contains(f.Id))
                 .ToList();
-            var userTaskRepo = await _userTaskepo.GetAllAsync();
+            var ownerUserId = totalScores.First().CreatedBy;
+            var userTaskIndexMap = (await _userTaskepo.Query()
+                .Where(x => x.UserId == ownerUserId && taskIds.Contains(x.KPITaskId))
+                .ToListAsync())
+                .GroupBy(x => x.KPITaskId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(x => x.IsActive).ThenByDescending(x => x.CreatedDate).First().Index ?? 0);
+
             // ===================== 4. MAP DETAIL SCORE =====================
             foreach (var d in detailScores)
             {
                 var task = tasks.FirstOrDefault(t => t.Id == d.TaskId);
                 if (task == null) continue;
-                var index = userTaskRepo.FirstOrDefault(x => x.KPITaskId == d.TaskId).Index ?? 0;
+                var index = userTaskIndexMap.TryGetValue(d.TaskId, out var idx) ? idx : 0;
                 var formula = formulas.FirstOrDefault(f => f.Id == task.FormulaId);
 
                 result.DetailScore.Add(new DetailScoreDto
@@ -1664,7 +1698,8 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     on request.CreatedBy equals user.Id
 
                 join approval in _userRepo.Query()
-                    on request.ApprovalBy equals approval.Id
+                    on request.ApprovalBy equals approval.Id into appr
+                from approval in appr.DefaultIfEmpty()
 
                 join department in _departmentRepo.Query()
                     on user.DepartmentId equals department.Id into dept
@@ -1675,13 +1710,14 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                 from factory in fact.DefaultIfEmpty()
 
                 where totalScore.Status == StatusKPIRequestType.Approved
+                   && totalScore.IsActive
                    && request.RequestStatus == StatusKPIRequestType.Approved
 
                 select new ViewResultKpiDto
                 {
                     SubmitId = request.SubmitId,
                     UserName = user.FullName,
-                    Approver = approval.FullName,
+                    Approver = approval != null ? approval.FullName : "",
                     Status = totalScore.Status,
 
                     // ✅ tránh SQL xử lý DateTime.Now
@@ -1935,9 +1971,12 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                         on totalScore.SubmitId equals request.SubmitId
                         where request.RequestStatus == StatusKPIRequestType.Approved
                         && totalScore.Status == StatusKPIRequestType.Approved
+                        && totalScore.IsActive
+                        && totalScore.kPITotalScoreType == KPITotalScoreType.Staff
                         && totalScore.CreatedBy == userId
                         && totalScore.Year == year
                         && totalScore.Month == month
+                        orderby totalScore.CreatedDate descending
                         select new KPITotalScoreDto
                         {
                             KPIScore = totalScore.KPIScore,
@@ -1959,6 +1998,24 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
         }
         public async Task<List<HandleActualDto>> GetResultDetail(Guid userId, int year, int month)
         {
+            var latestTotalScoreId = await (await _kpiTotalScoreRepo.GetQueryableAsync())
+                .Where(s => s.CreatedBy == userId
+                         && s.Year == year
+                         && s.Month == month
+                         && s.Quarter == null
+                         && s.HalfYear == null
+                         && s.kPITotalScoreType == KPITotalScoreType.Staff
+                         && s.Status == StatusKPIRequestType.Approved
+                         && s.IsActive)
+                .OrderByDescending(s => s.CreatedDate)
+                .Select(s => (Guid?)s.Id)
+                .FirstOrDefaultAsync();
+
+            if (!latestTotalScoreId.HasValue)
+            {
+                return new List<HandleActualDto>();
+            }
+
             var query = from totalScore in await _kpiTotalScoreRepo.GetQueryableAsync()
                         join detailScore in await _kpiDetailScoreRepo.GetQueryableAsync()
                         on totalScore.Id equals detailScore.TotalScoreId
@@ -1967,10 +2024,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                         join fomulaRepo in await _formulaRepo.GetQueryableAsync() on task.FormulaId equals fomulaRepo.Id
                         join quarterCalculate in await _quarterCalculateRepo.GetQueryableAsync()
                          on task.CalculatedId equals quarterCalculate.Id
-                        where totalScore.CreatedBy == userId
-                        && totalScore.Year == year
-                        && totalScore.Month == month
-                        && totalScore.Status == StatusKPIRequestType.Approved
+                        where totalScore.Id == latestTotalScoreId.Value
                         select new HandleActualDto
                         {
                             TaskId = detailScore.TaskId,

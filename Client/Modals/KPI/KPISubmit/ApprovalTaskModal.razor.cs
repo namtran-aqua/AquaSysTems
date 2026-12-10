@@ -1,4 +1,4 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Shared.KPI.KPISubmit;
 using Microsoft.AspNetCore.Components;
 using System.Net.Http.Json;
@@ -74,7 +74,11 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             if (result != null)
             {
                 ViewDetailApprovalKPI = result;
-                ModalTitle = ViewDetailApprovalKPI?.TotalScore?.FirstOrDefault(x => x.Month != null)?.Title;
+                ModalTitle = ViewDetailApprovalKPI?.TotalScore?.FirstOrDefault(x => x.Month != null)?.Title
+                    ?? ViewDetailApprovalKPI?.TotalScore?
+                        .OrderByDescending(x => !x.Month.HasValue && !x.Quarter.HasValue && !x.HalfYear.HasValue)
+                        .FirstOrDefault()?.Title
+                    ?? "Chi tiết phê duyệt KPI";
             }
         }
         #endregion

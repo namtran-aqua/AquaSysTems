@@ -1,4 +1,4 @@
-@using AquaSolution.Client.Common
+﻿@using AquaSolution.Client.Common
 @using AquaSolution.Client.Modals.Administration.Users
 @using AntDesign
 @inject ModalService modal
@@ -70,8 +70,8 @@
          window.open(url, '_blank');
      }
 </script>
-<div style="width:100%;overflow-x:scroll ;max-height: 70vh; ">
-    <Table TItem="MaterialDto"
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="MaterialDto"
            @ref="_tableRef"
            Size="TableSize.Small"
            Bordered

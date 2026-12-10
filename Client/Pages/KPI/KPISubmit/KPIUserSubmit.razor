@@ -59,7 +59,7 @@
     }
 </div>
 
-<div style="width:98%;overflow-x:scroll ;max-height:70vh; ">
+<div class="itsm-table-fill">
     @{
         if (IsLock)
         {
@@ -71,7 +71,7 @@
         }
         else
         {
-            <Table TItem="ViewKPITotalScoreDto"
+            <Table PageSize="20" TItem="ViewKPITotalScoreDto"
                    @ref="TableRef"
                    Size="TableSize.Small"
                    Class="customTable fix-table-header"

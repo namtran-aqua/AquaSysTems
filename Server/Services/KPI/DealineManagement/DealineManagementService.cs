@@ -1,4 +1,4 @@
-﻿using AquaSolution.Data.Data.Entities;
+using AquaSolution.Data.Data.Entities;
 using AquaSolution.Data.Data.Entities.KPI;
 using AquaSolution.Data.Repositories;
 using AquaSolution.Shared.Enum.KPIType;
@@ -35,7 +35,7 @@ public class DealineManagementService : IDealineManagementService
 
         var deadlines = await _dealineKPISubmitManagementRepo.GetAllAsync();
         var totalScores = (await _kpiTotalScoreRepo.GetAllAsync())
-            .Where(ts => ts.CreatedBy == userId)
+            .Where(ts => ts.CreatedBy == userId && ts.IsActive)
             .ToList();
         // Sắp xếp deadline theo thứ tự Year -> Month
         var orderedDeadlines = deadlines
@@ -47,47 +47,64 @@ public class DealineManagementService : IDealineManagementService
         {
             if (!(deadline.StartDate <= now && deadline.EndDate >= now))
                 continue;
-            // check tháng nào được approval thì bỏ ra
+            // check tháng nào được approval thì bỏ ra (cùng năm và tháng)
             var checktotalScoresApproval = totalScores.Any(x => x.Status == StatusKPIRequestType.Approved
-            && x.Month == deadline.Month);
-            if(checktotalScoresApproval) continue;
-            int m = deadline.Month;
-            int y = deadline.Year;
-            var datareturn = new List<DealineManagementDto>();
-            datareturn.Add(new DealineManagementDto
-            {
-                Id = deadline.Id,
-                StartDate = deadline.StartDate,
-                EndDate = deadline.EndDate,
-                CreatedDate = deadline.CreatedDate,
-                Year = deadline.Year,
-                Month = deadline.Month
-            }); 
-            //Check WaitingForApproval
-            var checktotalScores = totalScores.Any(x =>  x.Status == StatusKPIRequestType.WaitingForApproval);
-                if (checktotalScores) return new List<DealineManagementDto>();
-            //Check Status tháng trước đó 
+                && x.Year == deadline.Year
+                && x.Month == deadline.Month);
+            if (checktotalScoresApproval) continue;
+
+            // Check WaitingForApproval (cùng bản ghi active)
+            var checktotalScores = totalScores.Any(x => x.Status == StatusKPIRequestType.WaitingForApproval);
+            if (checktotalScores) return new List<DealineManagementDto>();
+
+            // Check Status tháng trước đó (cùng năm / xử lý lùi sang T12 năm trước nếu là T1)
+            int prevMonth = deadline.Month == 1 ? 12 : deadline.Month - 1;
+            int prevYear = deadline.Month == 1 ? deadline.Year - 1 : deadline.Year;
+
             var monthBefore = totalScores
-             .Where(x => x.Month == deadline.Month - 1)
-             .OrderByDescending(x => x.CreatedDate) 
-             .FirstOrDefault()?.Status == StatusKPIRequestType.Rejected;
+                .Where(x => x.Year == prevYear && x.Month == prevMonth)
+                .OrderByDescending(x => x.CreatedDate)
+                .FirstOrDefault()?.Status == StatusKPIRequestType.Rejected;
 
             if (monthBefore)
             {
-                var checkmonthBefore = orderedDeadlines.Any(x =>x.Month == deadline.Month - 1 && x.StartDate <= now && x.EndDate >= now);
-                if (!checkmonthBefore)
+                var prevDeadline = orderedDeadlines.FirstOrDefault(x =>
+                    x.Year == prevYear &&
+                    x.Month == prevMonth &&
+                    x.StartDate <= now &&
+                    x.EndDate >= now);
+
+                if (prevDeadline == null)
                 {
                     return new List<DealineManagementDto>();
                 }
-                else
+
+                return new List<DealineManagementDto>
                 {
-                    return datareturn.Where(x => x.Month == deadline.Month - 1).ToList();
-                }
+                    new DealineManagementDto
+                    {
+                        Id = prevDeadline.Id,
+                        StartDate = prevDeadline.StartDate,
+                        EndDate = prevDeadline.EndDate,
+                        CreatedDate = prevDeadline.CreatedDate,
+                        Year = prevDeadline.Year,
+                        Month = prevDeadline.Month
+                    }
+                };
             }
-            else
+
+            return new List<DealineManagementDto>
             {
-                return datareturn.Where(x => x.Month == deadline.Month).ToList();
-            }
+                new DealineManagementDto
+                {
+                    Id = deadline.Id,
+                    StartDate = deadline.StartDate,
+                    EndDate = deadline.EndDate,
+                    CreatedDate = deadline.CreatedDate,
+                    Year = deadline.Year,
+                    Month = deadline.Month
+                }
+            };
         }
 
 

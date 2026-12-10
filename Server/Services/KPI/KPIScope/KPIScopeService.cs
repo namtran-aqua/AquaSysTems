@@ -62,6 +62,12 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
                 .Where(d => deptIds.Contains(d.Id))
                 .ToDictionaryAsync(d => d.Id, d => d.Name);
 
+            var factoryIds = users.Values.Where(u => u.FactoryId.HasValue).Select(u => u.FactoryId.Value).Distinct().ToList();
+            var factories = await _context.tbl_Factorys
+                .AsNoTracking()
+                .Where(f => factoryIds.Contains(f.Id))
+                .ToDictionaryAsync(f => f.Id, f => f.Name);
+
             if (departmentId.HasValue)
             {
                 scopes = scopes.Where(s => users.TryGetValue(s.UserId, out var u) && u.DepartmentId == departmentId.Value).ToList();
@@ -71,6 +77,7 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
             {
                 users.TryGetValue(s.UserId, out var user);
                 string deptName = (user != null && user.DepartmentId.HasValue && depts.TryGetValue(user.DepartmentId.Value, out var dn)) ? dn : string.Empty;
+                string factoryName = (user != null && user.FactoryId.HasValue && factories.TryGetValue(user.FactoryId.Value, out var fn)) ? fn : string.Empty;
 
                 return new KPIScopeDto
                 {
@@ -78,6 +85,7 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
                     UserId = s.UserId,
                     UserName = user?.WorkDayId ?? string.Empty,
                     UserFullName = user?.FullName ?? string.Empty,
+                    FactoryName = factoryName,
                     DepartmentName = deptName,
                     ScopeType = s.ScopeType,
                     ScopeTypeName = GetScopeTypeName(s.ScopeType),
@@ -122,6 +130,12 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
                 var dept = await _context.tbl_Departments.AsNoTracking().FirstOrDefaultAsync(d => d.Id == user.DepartmentId.Value);
                 deptName = dept?.Name ?? string.Empty;
             }
+            string factoryName = string.Empty;
+            if (user?.FactoryId != null)
+            {
+                var factory = await _context.tbl_Factorys.AsNoTracking().FirstOrDefaultAsync(f => f.Id == user.FactoryId.Value);
+                factoryName = factory?.Name ?? string.Empty;
+            }
 
             return new KPIScopeDto
             {
@@ -129,6 +143,7 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
                 UserId = s.UserId,
                 UserName = user?.WorkDayId ?? string.Empty,
                 UserFullName = user?.FullName ?? string.Empty,
+                FactoryName = factoryName,
                 DepartmentName = deptName,
                 ScopeType = s.ScopeType,
                 ScopeTypeName = GetScopeTypeName(s.ScopeType),
@@ -397,12 +412,18 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
             var users = await userQuery.OrderBy(u => u.FullName).ToListAsync();
             var userIds = users.Select(u => u.Id).ToList();
 
-            // 2. Get department and position names
+            // 2. Get department, factory and position names
             var deptIds = users.Where(u => u.DepartmentId.HasValue).Select(u => u.DepartmentId.Value).Distinct().ToList();
             var departments = await _context.tbl_Departments
                 .AsNoTracking()
                 .Where(d => deptIds.Contains(d.Id))
                 .ToDictionaryAsync(d => d.Id, d => d.Name);
+
+            var factoryIds = users.Where(u => u.FactoryId.HasValue).Select(u => u.FactoryId.Value).Distinct().ToList();
+            var factories = await _context.tbl_Factorys
+                .AsNoTracking()
+                .Where(f => factoryIds.Contains(f.Id))
+                .ToDictionaryAsync(f => f.Id, f => f.Name);
 
             var posIds = users.Where(u => u.PositionId.HasValue).Select(u => u.PositionId.Value).Distinct().ToList();
             var positions = await _context.tbl_Positions
@@ -455,6 +476,7 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
             foreach (var user in users)
             {
                 string deptName = (user.DepartmentId.HasValue && departments.TryGetValue(user.DepartmentId.Value, out var dn)) ? dn : string.Empty;
+                string factoryName = (user.FactoryId.HasValue && factories.TryGetValue(user.FactoryId.Value, out var fn)) ? fn : string.Empty;
                 string posName = (user.PositionId.HasValue && positions.TryGetValue(user.PositionId.Value, out var pn)) ? pn : string.Empty;
 
                 var row = new KPIComplianceMatrixDto
@@ -462,6 +484,8 @@ namespace AquaSolution.Server.Services.KPI.KPIScope
                     UserId = user.Id,
                     UserName = user.WorkDayId ?? string.Empty,
                     UserFullName = user.FullName ?? string.Empty,
+                    FactoryId = user.FactoryId,
+                    FactoryName = factoryName,
                     DepartmentId = user.DepartmentId,
                     DepartmentName = deptName,
                     PositionId = user.PositionId,

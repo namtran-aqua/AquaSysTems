@@ -1,0 +1,84 @@
+@using AntDesign
+@using AquaSolution.Shared.Departments
+@using AquaSolution.Shared.UserManagements
+
+@{
+    RenderFragment footer = @<Template>
+        <Button OnClick="@Close" @key="@("close")">Đóng</Button>
+    </Template>;
+}
+
+<Modal Title="Quản lý đối tượng đánh giá KPI (HaveKPI)"
+       @bind-Visible="IsModalVisible"
+       Width="1050"
+       Centered="true"
+       Footer="@footer"
+       OnCancel="Close">
+
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+        <div style="width: 210px;">
+            <Select TItem="DepartmentDto"
+                    TItemValue="Guid?"
+                    DataSource="@departments"
+                    @bind-Value="@filterDepartmentId"
+                    ItemValue="d => (Guid?)d.Id"
+                    ItemLabel="d => d.Name"
+                    AllowClear="true"
+                    Placeholder="-- Tất cả phòng ban --"
+                    OnSelectedItemChanged="_ => ApplyFilter()">
+            </Select>
+        </div>
+
+        <div style="width: 220px;">
+            <Select TItem="HaveKpiFilterOption"
+                    TItemValue="string"
+                    DataSource="@haveKpiFilterOptions"
+                    @bind-Value="@filterHaveKpiStr"
+                    ItemValue="o => o.Value"
+                    ItemLabel="o => o.Label"
+                    OnSelectedItemChanged="_ => ApplyFilter()">
+            </Select>
+        </div>
+
+        <div style="flex: 1; min-width: 200px;">
+            <Input Placeholder="Tìm Mã NV, Họ tên, Phòng ban, Chức vụ..."
+                   Value="@searchKeyword"
+                   @oninput="OnSearchInputChanged"
+                   AllowClear="true">
+                <Prefix><Icon Type="search" Style="color:#94a3b8;" /></Prefix>
+            </Input>
+        </div>
+
+        <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;">
+            <Tag Color="@("green")" Style="margin: 0;">Có KPI: @allUsers.Count(u => u.HaveKPI)</Tag>
+            <Tag Color="@("default")" Style="margin: 0;">Không KPI: @allUsers.Count(u => !u.HaveKPI)</Tag>
+        </div>
+    </div>
+
+    <Table PageSize="20"
+           TItem="UserDto"
+           DataSource="@filteredUsers"
+           Loading="@isLoading"
+           Size="TableSize.Small"
+           Bordered="true"
+           ScrollY="55vh"
+           RowKey="u => u.Id.ToString()">
+        <PropertyColumn Title="Mã NV" Property="u => u.WorkDayId" Width="105" />
+        <Column Title="Họ và tên" TData="string" Width="230">
+            <span style="white-space: nowrap;">@context.FullName</span>
+        </Column>
+        <PropertyColumn Title="Nhà máy" Property="u => u.FactoryName" Width="105" Sortable />
+        <PropertyColumn Title="Phòng ban" Property="u => u.DepartmentName" Width="155" Sortable />
+        <PropertyColumn Title="Chức vụ" Property="u => u.PositionName" Width="140" />
+        <Column Title="HaveKPI" TData="bool" Width="170" Align="ColumnAlign.Center">
+            <div style="display: inline-flex; align-items: center; gap: 8px;">
+                <Switch Value="@context.HaveKPI"
+                        Loading="@updatingUserIds.Contains(context.Id)"
+                        OnChange="@((bool val) => OnToggleHaveKpi(context, val))" />
+                <span style="font-size: 12px; font-weight: 600; color: @(context.HaveKPI ? "#15803d" : "#64748b"); min-width: 68px; text-align: left;">
+                    @(context.HaveKPI ? "Có KPI" : "Không KPI")
+                </span>
+            </div>
+        </Column>
+    </Table>
+</Modal>

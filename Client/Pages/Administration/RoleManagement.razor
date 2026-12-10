@@ -1,4 +1,4 @@
-﻿@page "/roles-management"
+@page "/roles-management"
 @using AquaSolution.Client.Modals.Administration.Roles
 @using AntDesign
 @inject ModalService Modal
@@ -45,7 +45,8 @@
     </button>
 </div>
 
-<Table TItem="RoleDto"
+<div class="itsm-table-fill">
+<Table PageSize="20" TItem="RoleDto"
        Size="TableSize.Small"
        Class="customTable fix-table-header"
        DataSource="_roles">
@@ -80,6 +81,7 @@
         </Column>
     </ColumnDefinitions>
 </Table>
+</div>
 <PermissionModal @ref="_permissionModal" OnSave="LoadRoles" />
 <!-- #region name -->
 @{

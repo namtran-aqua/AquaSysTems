@@ -35,7 +35,7 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
 
         // Pagination
         private int _currentPage = 1;
-        private int _pageSize = 10;
+        private int _pageSize = 20;
         private int _total = 0;
 
         // Filter text

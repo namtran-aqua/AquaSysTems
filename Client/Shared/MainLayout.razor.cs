@@ -2,6 +2,7 @@ using AquaSolution.Shared.Menus;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.SignalR.Client;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
@@ -20,6 +21,9 @@ namespace AquaSolution.Client.Shared
         [CascadingParameter] private Task<AuthenticationState> authenticationStateTask { get; set; }
         List<MenuDto>? menu = new();
         private System.Timers.Timer? _timer;
+        private bool _isSidebarCollapsed = false;
+
+        private void ToggleSidebar() => _isSidebarCollapsed = !_isSidebarCollapsed;
 
         protected override async Task OnInitializedAsync()
         {
@@ -51,6 +55,29 @@ namespace AquaSolution.Client.Shared
             });
             await LoadAuthenticationState();
             Auth.AuthenticationStateChanged += OnAuthenticationStateChanged;
+            NavigationManager.LocationChanged += OnLocationChanged;
+        }
+
+        private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+        {
+            try
+            {
+                if (CurrentUser == null || CurrentUser.UserId == Guid.Empty) return;
+
+                var rel = NavigationManager.ToBaseRelativePath(e.Location);
+                var cleanRel = rel.Split('?', '#')[0].Trim('/');
+                var path = "/" + cleanRel.ToLowerInvariant();
+
+                if (path == "/" || path.StartsWith("/login") || path.StartsWith("/logout")) return;
+
+                var storageKey = $"itsm_home_usage_{CurrentUser.UserId}";
+                var usage = await _localStorage.GetItemAsync<Dictionary<string, int>>(storageKey)
+                    ?? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+                usage[path] = usage.TryGetValue(path, out var count) ? count + 1 : 1;
+                await _localStorage.SetItemAsync(storageKey, usage);
+            }
+            catch { }
         }
 
         private async Task CheckTokenExpired()
@@ -139,6 +166,7 @@ namespace AquaSolution.Client.Shared
         public void Dispose()
         {
             Auth.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+            NavigationManager.LocationChanged -= OnLocationChanged;
             _timer?.Stop();
             _timer?.Dispose();
         }

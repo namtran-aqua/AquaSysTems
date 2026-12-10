@@ -1,4 +1,4 @@
-@page "/task-user-management"
+﻿@page "/task-user-management"
 @using AquaSolution.Client.Common
 @using AquaSolution.Client.Modals.Administration.Users
 @using AntDesign
@@ -74,7 +74,7 @@
     </div>
 
 </div>
-<div style="width:100%;overflow-x:scroll ;max-height:70vh; ">
+<div class="itsm-table-fill">
     @{
         if (IsLock)
         {
@@ -86,7 +86,7 @@
         }
         else
         {
-            <Table TItem="UserDto"
+            <Table PageSize="20" TItem="UserDto"
                    @ref="tableRef"
                    Loading="Loading"
                    Size="TableSize.Small"

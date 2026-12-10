@@ -290,7 +290,7 @@
         @* ── Bảng Pipeline ── *@
         <div class="section">
             <div class="section-title"><i class="ti ti-list-check"></i> Đơn đang trong luồng duyệt</div>
-            <Table TItem="ApprovalPipelineDto"
+            <Table PageSize="20" TItem="ApprovalPipelineDto"
                    DataSource="@_data.Pipeline"
                    Bordered Size="@TableSize.Small">
                 <ColumnDefinitions Context="row">

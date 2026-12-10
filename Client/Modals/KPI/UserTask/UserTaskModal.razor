@@ -1,4 +1,4 @@
-﻿@using AntDesign
+@using AntDesign
 @using AquaSolution.Shared.CommonDto;
 @using AquaSolution.Shared.UserManagements
 @inject IJSRuntime JS
@@ -65,10 +65,12 @@
                     background-color: #0056b3;
                 }
         </style>
-        <div style="display: flex;  align-items: center; margin-bottom: 10px;">
-
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
             <button @onclick="UpdateUserTask" class="btn btn-primary custom-button-type">
                 <Icon Type="plus" />Update User Task
+            </button>
+            <button @onclick="ExportExcel" class="btn btn-success custom-button-type" disabled="@(DataSource == null || !DataSource.Any())">
+                <Icon Type="file-excel" /> Export Excel
             </button>
         </div>
     </div>
