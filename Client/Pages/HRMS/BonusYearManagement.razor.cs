@@ -1,4 +1,6 @@
-﻿using AntDesign;
+using AntDesign;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Factory;
 using AquaSolution.Shared.HRMS;
@@ -10,11 +12,13 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.HRMS
 {
-    public partial class BonusYearManagement
+    public partial class BonusYearManagement : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<BonusYearDto>? listBonusYear = new();
         private List<BonusYearDto>? listBonusYearFilter = new();
 
@@ -27,6 +31,17 @@ namespace AquaSolution.Client.Pages.HRMS
             await CheckPermission();
             await LoadData();
             await LoadDataFilterAsync();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await LoadDataFilterAsync();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.BonusYear);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task GetPage()
         {

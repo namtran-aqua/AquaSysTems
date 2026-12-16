@@ -61,8 +61,8 @@
     </div>
 </div>
 
-<div style="background:#fff; border-radius:8px; padding:12px; border:1px solid #f0f0f0; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-    <Table DataSource="@_filteredReceivers"
+<div class="itsm-table-fill">
+    <Table PageSize="20" DataSource="@_filteredReceivers"
            TItem="ScrapReceiverDto"
            Loading="@_loading"
            RowKey="x => x.Id"

@@ -1,5 +1,7 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration.Roles;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Roles;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
@@ -7,14 +9,22 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Administration
 {
-    public partial class RoleManagement
+    public partial class RoleManagement : IDisposable
     {
         private List<RoleDto>? _roles = new();
         private PermissionModal? _permissionModal;
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         protected override async Task OnInitializedAsync()
         {
             await LoadRoles();
+            _realtimeSub = Realtime.Subscribe(LoadRoles, ItsmRealtimeTopics.Roles);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private  async Task LoadRoles()
         {

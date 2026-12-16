@@ -6,15 +6,17 @@ using AquaSolution.Shared.KPI.CeilingLevel;
 using AquaSolution.Shared.KPI.DealineManagement;
 using AquaSolution.Shared.KPI.IndexWeight;
 using AquaSolution.Shared.KPI.KPISubmit;
+using AquaSolution.Shared.KPI.UserTask;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.JSInterop;
 using NPOI.SS.Formula.Functions;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Modals.KPI.KPISubmit
 {
-    public partial class SelectedKPISubmitModalrazor
+    public partial class SelectedKPISubmitModalrazor : IDisposable
     {
         #region DECLARATION
 
@@ -28,6 +30,8 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
 
         private bool IsInputActual { get; set; }
         private bool HandleButtonClicked { get; set; }
+        private bool isReordering { get; set; }
+        private DotNetObjectReference<SelectedKPISubmitModalrazor>? _dotNetRef;
 
         private UserDto CurrenUser = new();
         private DealineManagementDto KPIPeriodSubmit { get; set; }
@@ -112,6 +116,10 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
         {
             if (KPIPeriodSubmit == null) return;
 
+            YearPrecheckResult = new();
+            IsYearIneligible = false;
+            YearIneligibleMessage = string.Empty;
+
             var data = await LoadSelectedKPiSubmit(
                 KPIPeriodSubmit.Year,
                 KPIPeriodSubmit.Month);
@@ -127,11 +135,88 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 $"api/kpisubmit/get-kpi-submit/{CurrenUser.Id}/{year}/{month}")
                 ?? new();
         }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (IsModalVisible && IsInputActual && activeTabKey == "1" && HandleActualDto != null && HandleActualDto.Count > 1)
+            {
+                _dotNetRef ??= DotNetObjectReference.Create(this);
+                await JSRuntime.InvokeVoidAsync("kpiTableDrag.init", "#kpi-submit-drag-table", _dotNetRef);
+            }
+        }
+
+        public void Dispose()
+        {
+            _dotNetRef?.Dispose();
+        }
+
+        [JSInvokable]
+        public async Task OnTaskReordered(int fromIndex, int toIndex)
+        {
+            if (isReordering || CurrenUser == null || CurrenUser.Id == Guid.Empty) return;
+            if (fromIndex < 0 || fromIndex >= HandleActualDto.Count || toIndex < 0 || toIndex >= HandleActualDto.Count || fromIndex == toIndex) return;
+
+            var previousOrder = HandleActualDto.ToList();
+            isReordering = true;
+            try
+            {
+                var moved = HandleActualDto[fromIndex];
+                HandleActualDto.RemoveAt(fromIndex);
+                HandleActualDto.Insert(toIndex, moved);
+                for (int i = 0; i < HandleActualDto.Count; i++)
+                {
+                    HandleActualDto[i].Index = i + 1;
+                }
+                HandleActualDto = HandleActualDto.ToList();
+
+                var payload = new ReorderUserTasksDto
+                {
+                    UserId = CurrenUser.Id,
+                    Items = HandleActualDto
+                        .Select((x, i) => new UserTaskOrderItemDto { TaskId = x.TaskId, Index = i + 1 })
+                        .ToList()
+                };
+
+                var response = await Http.PutAsJsonAsync("api/UserTask/reorder", payload);
+                if (!response.IsSuccessStatusCode)
+                {
+                    for (int i = 0; i < previousOrder.Count; i++)
+                    {
+                        previousOrder[i].Index = i + 1;
+                    }
+                    HandleActualDto = previousOrder;
+                    await Message.Error("Không thể lưu thứ tự hiển thị.");
+                }
+            }
+            catch
+            {
+                for (int i = 0; i < previousOrder.Count; i++)
+                {
+                    previousOrder[i].Index = i + 1;
+                }
+                HandleActualDto = previousOrder;
+                await Message.Error("Không thể lưu thứ tự hiển thị.");
+            }
+            finally
+            {
+                isReordering = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
         bool isCalculating;
         private async Task ActionTab()
         {
             if (activeTabKey == "1")
             {
+                var missingActuals = HandleActualDto.Where(x => !x.ActualValue.HasValue).ToList();
+                if (missingActuals.Any())
+                {
+                    var sampleNames = string.Join(", ", missingActuals.Take(3).Select(x => x.TaskName));
+                    var moreText = missingActuals.Count > 3 ? $" và {missingActuals.Count - 3} chỉ tiêu khác" : string.Empty;
+                    await Message.Warning($"Vui lòng nhập đầy đủ giá trị Actual (nếu bằng 0 vẫn cần nhập 0) cho {missingActuals.Count} chỉ tiêu: {sampleNames}{moreText}.");
+                    return;
+                }
+
                 isCalculating = true;
                 activeTabKey = "2";
                 TitleButton = "⟵ Back";
@@ -188,6 +273,12 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 return;
             }
 
+            if (HandleActualDto.Any(x => !x.ActualValue.HasValue))
+            {
+                await Message.Warning("Vui lòng nhập đầy đủ giá trị Actual (kể cả giá trị 0) trước khi nộp.");
+                return;
+            }
+
             HandleButtonClicked = true;
 
             var confirm = await MessageBox.Confirm(Modal, "Are you sure you want to submit?");
@@ -220,7 +311,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             {
                 KPIFormulaType.KF1 => target == 0 ? 0 : actual / target,
                 KPIFormulaType.KF2 => target == 0 ? 0 : 2 - (actual / target),
-                KPIFormulaType.KF3 => target > 0 ? actual / target : 2 - (actual / target),
+                KPIFormulaType.KF3 => target == 0 ? 0 : (target > 0 ? actual / target : 2 - (actual / target)),
                 KPIFormulaType.KF4 => actual > target ? 0 : 1,
                 _ => 0
             };
@@ -229,6 +320,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             {
                 achievement = item.Max.HasValue ? item.Max.Value * 100 : 0;
             }
+            if (achievement < 0) achievement = 0;
             if (item.Bottom.HasValue && achievement < item.Bottom) achievement = 0;
             if (item.Max.HasValue && achievement > item.Max) achievement = item.Max.Value;
 
@@ -322,8 +414,10 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                         break;
 
                     case QuarterCalculateType.CAL2:
-                        actual = group.Where(x => x.ActualValue.HasValue).Average(x => x.ActualValue);
-                        target = group.Where(x => x.TargetValue.HasValue).Average(x => x.TargetValue);
+                        var qActualVals = group.Where(x => x.ActualValue.HasValue).Select(x => x.ActualValue!.Value).ToList();
+                        var qTargetVals = group.Where(x => x.TargetValue.HasValue).Select(x => x.TargetValue!.Value).ToList();
+                        actual = qActualVals.Any() ? qActualVals.Average() : 0;
+                        target = qTargetVals.Any() ? qTargetVals.Average() : 0;
                      
                         break;
 
@@ -335,7 +429,10 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                         break;
                 }
 
-                achivement = await HelperCalculated(first.KPIFormulaType, actual ?? 0, target ?? 0, first.Max.Value);
+                achivement = await HelperCalculated(first.KPIFormulaType, actual ?? 0, target ?? 0, first.Max ?? 0);
+                if (achivement < 0)
+                    achivement = 0;
+
                 if (first.Bottom.HasValue && achivement < first.Bottom)
                     achivement = 0;
 
@@ -445,26 +542,36 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
         #endregion
 
         #region HALF YEAR
+        private bool IsUseAverageForHalfYear(int halfYear)
+        {
+            if (CurrenUser == null || !CurrenUser.IsChangeTask || !CurrenUser.ChangeTaskMonth.HasValue)
+                return false;
+
+            int m = CurrenUser.ChangeTaskMonth.Value;
+            return (halfYear == 1 && m >= 2 && m <= 6)
+                || (halfYear == 2 && m >= 7 && m <= 12);
+        }
+
         private async Task LoadAndCalculateHalfYearAsync(
             HandleKPISubmitDto handleKPISubmit,
             int? month)
         {
             if (!month.HasValue) return;
             int quarter = month <= 6 ? 1 : 3;
+            int halfYear = month <= 6 ? 1 : 2;
             int year = handleKPISubmit.HandleActual.First().Year;
 
             var totalQuarters = await SafeGetFromJsonAsync<KPITotalScoreDto>(
                 $"api/kpiSubmit/get-result-total-score-by-quarter/{CurrenUser.Id}/{year}/{quarter}");
-            //if (totalQuarters != null) handleKPISubmit.KPITotalScore.Add(totalQuarters);
             if (totalQuarters == null) return;
 
+            bool useAverage = IsUseAverageForHalfYear(halfYear);
 
             var details = await SafeGetFromJsonAsync<List<HandleActualDto>>(
              $"api/kpiSubmit/get-result-detail-quarter/{CurrenUser.Id}/{year}/{quarter}");
             if (details != null) handleKPISubmit.HandleActual.AddRange(details);
-            if (details == null || !details.Any()) return;
+            if (!useAverage && (details == null || !details.Any())) return;
 
-            //if (handleKPISubmit.KPITotalScore.Count < 1) return;
             await CalculateHalfYear(handleKPISubmit, month, totalQuarters);
         }
 
@@ -485,14 +592,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             decimal keytaskscore = 0;
             decimal totalScore = 0;
 
-            bool useNewWayForHalfYear = false;
-            if (CurrenUser.IsChangeTask && CurrenUser.ChangeTaskMonth.HasValue)
-            {
-                if (CurrenUser.ChangeTaskMonth.Value == 4 && haftyear == 1)
-                    useNewWayForHalfYear = true;
-                else if (CurrenUser.ChangeTaskMonth.Value == 7 && haftyear == 2)
-                    useNewWayForHalfYear = true;
-            }
+            bool useNewWayForHalfYear = IsUseAverageForHalfYear(haftyear);
 
             if (!useNewWayForHalfYear)
             {
@@ -511,8 +611,10 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                         break;
 
                     case QuarterCalculateType.CAL2:
-                        actual = group.Where(x => x.ActualValue.HasValue).Average(x => x.ActualValue);
-                        target = group.Where(x => x.TargetValue.HasValue).Average(x => x.TargetValue);
+                        var hyActualVals = group.Where(x => x.ActualValue.HasValue).Select(x => x.ActualValue!.Value).ToList();
+                        var hyTargetVals = group.Where(x => x.TargetValue.HasValue).Select(x => x.TargetValue!.Value).ToList();
+                        actual = hyActualVals.Any() ? hyActualVals.Average() : 0;
+                        target = hyTargetVals.Any() ? hyTargetVals.Average() : 0;
                         break;
 
                     case QuarterCalculateType.CAL3:
@@ -523,6 +625,8 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 }
 
                 decimal achivement = await HelperCalculated(first.KPIFormulaType, actual ?? 0, target ?? 0, first.Max ?? 0);
+                if (achivement < 0)
+                    achivement = 0;
 
                 if (first.Bottom.HasValue && achivement < first.Bottom)
                     achivement = 0;
@@ -617,6 +721,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                     : 0;
             }
 
+            decimal rawTotalScore = totalScore;
             if (totalScore > CeilingLevel.CeilingLevelValue && CeilingLevel.CeilingLevelValue > 0)
             {
                 totalScore = CeilingLevel.CeilingLevelValue;
@@ -631,6 +736,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 KeyTaskScore = ConvertNumberCommon.ConvertNumber(keytaskscore),
                 OMGScore = ConvertNumberCommon.ConvertNumber(omgscore),
                 TotaleScore = totalScore,
+                TotalActualScore = rawTotalScore,
                 CreatedBy = CurrenUser.Id
             };
             handleKPISubmit.KPITotalScore.Add(TotalQuarter);
@@ -687,15 +793,29 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             {
                 // KỊCH BẢN 1: Đủ 12 tháng làm việc VÀ KHÔNG thay đổi nhiệm vụ (IsChangeTask = false)
                 var allYearActuals = new List<HandleActualDto>();
+                var failedMonths = new List<int>();
                 for (int m = 1; m <= 11; m++)
                 {
                     var details = await SafeGetFromJsonAsync<List<HandleActualDto>>(
                         $"api/kpiSubmit/get-result-detail-by-momth/{CurrenUser.Id}/{year}/{m}");
-                    if (details != null && details.Any())
+                    if (details == null || !details.Any())
+                    {
+                        failedMonths.Add(m);
+                    }
+                    else
                     {
                         allYearActuals.AddRange(details);
                     }
                 }
+
+                if (failedMonths.Any())
+                {
+                    IsYearIneligible = true;
+                    YearIneligibleMessage = $"Không thể tải đủ dữ liệu chi tiết các tháng: {string.Join(", ", failedMonths.Select(m => "Tháng " + m))}. Vui lòng kiểm tra kết nối mạng và thử lại.";
+                    await Message.Error(YearIneligibleMessage);
+                    return;
+                }
+
                 var month12Details = handleKPISubmit.HandleActual.Where(x => x.Month == 12).ToList();
                 allYearActuals.AddRange(month12Details);
 
@@ -703,29 +823,38 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             }
             else
             {
-                // KỊCH BẢN 2: Có tháng miễn KPI thực tế HOẶC IsChangeTask = true -> Trung bình cộng các tháng có điểm thực tế
+                // KỊCH BẢN 2: Có tháng miễn KPI thực tế HOẶC IsChangeTask = true -> Trung bình cộng điểm ĐÃ CẮT TRẦN của các tháng có KPI thực tế
                 var approvedPoints = new List<decimal>();
-                var monthsToFetch = precheck.ApprovedMonths.Any()
-                    ? precheck.ApprovedMonths
-                    : Enumerable.Range(1, 11).ToList();
+                var monthsToFetch = precheck.ApprovedMonths ?? new List<int>();
+                var failedMonths = new List<int>();
 
                 foreach (var m in monthsToFetch)
                 {
                     var totals = await SafeGetFromJsonAsync<List<KPITotalScoreDto>>(
                         $"api/kpiSubmit/get-result-total-score-by-month/{CurrenUser.Id}/{year}/{m}");
-                    var item = totals?.FirstOrDefault();
-                    if (item != null)
+                    var item = totals?.OrderByDescending(x => x.CreatedDate).FirstOrDefault();
+                    if (item == null)
                     {
-                        var pt = item.TotalActualScore > 0 ? item.TotalActualScore : item.TotaleScore;
-                        approvedPoints.Add(pt);
+                        failedMonths.Add(m);
                     }
+                    else
+                    {
+                        approvedPoints.Add(item.TotaleScore);
+                    }
+                }
+
+                if (failedMonths.Any())
+                {
+                    IsYearIneligible = true;
+                    YearIneligibleMessage = $"Không thể tải điểm tổng của các tháng: {string.Join(", ", failedMonths.Select(m => "Tháng " + m))}. Vui lòng kiểm tra kết nối mạng và thử lại.";
+                    await Message.Error(YearIneligibleMessage);
+                    return;
                 }
 
                 var m12 = handleKPISubmit.KPITotalScore.FirstOrDefault(x => x.Month == 12);
                 if (m12 != null)
                 {
-                    var pt12 = m12.TotalActualScore > 0 ? m12.TotalActualScore : m12.TotaleScore;
-                    approvedPoints.Add(pt12);
+                    approvedPoints.Add(m12.TotaleScore);
                 }
 
                 decimal avgScore = approvedPoints.Any()
@@ -746,8 +875,8 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                     KPIScore = 0,
                     KeyTaskScore = 0,
                     OMGScore = 0,
-                    TotaleScore = avgScore,
-                    TotalActualScore = finalScore,
+                    TotaleScore = finalScore,
+                    TotalActualScore = avgScore,
                     CreatedBy = CurrenUser.Id
                 };
 
@@ -764,7 +893,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
 
             foreach (var group in allYearActuals.GroupBy(x => x.TaskId))
             {
-                var first = group.First();
+                var first = group.OrderByDescending(x => x.Month ?? 0).First();
                 decimal? actual = null;
                 decimal? target = null;
 
@@ -776,8 +905,10 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                         break;
 
                     case QuarterCalculateType.CAL2:
-                        actual = group.Where(x => x.ActualValue.HasValue).Average(x => x.ActualValue);
-                        target = group.Where(x => x.TargetValue.HasValue).Average(x => x.TargetValue);
+                        var actualVals = group.Where(x => x.ActualValue.HasValue).Select(x => x.ActualValue!.Value).ToList();
+                        var targetVals = group.Where(x => x.TargetValue.HasValue).Select(x => x.TargetValue!.Value).ToList();
+                        actual = actualVals.Any() ? actualVals.Average() : 0;
+                        target = targetVals.Any() ? targetVals.Average() : 0;
                         break;
 
                     case QuarterCalculateType.CAL3:
@@ -788,6 +919,8 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 }
 
                 decimal achivement = await HelperCalculated(first.KPIFormulaType, actual ?? 0, target ?? 0, first.Max ?? 0);
+                if (achivement < 0)
+                    achivement = 0;
 
                 if (first.Bottom.HasValue && achivement < first.Bottom)
                     achivement = 0;
@@ -853,12 +986,10 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             decimal kpiScore = sumKPI * kpiWeight;
             decimal keytaskscore = sumKeyTask * keyTaskWeight;
 
-            decimal totalScore = ConvertNumberCommon.ConvertNumber(kpiScore + keytaskscore + omgscore);
-            decimal totalActualScore = totalScore;
-            if (CeilingLevel.CeilingLevelValue > 0 && totalScore > CeilingLevel.CeilingLevelValue)
-            {
-                totalActualScore = CeilingLevel.CeilingLevelValue;
-            }
+            decimal rawTotalScore = ConvertNumberCommon.ConvertNumber(kpiScore + keytaskscore + omgscore);
+            decimal cappedTotalScore = (CeilingLevel.CeilingLevelValue > 0 && rawTotalScore > CeilingLevel.CeilingLevelValue)
+                ? CeilingLevel.CeilingLevelValue
+                : rawTotalScore;
 
             var yearTotal = new KPITotalScoreDto
             {
@@ -870,8 +1001,8 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 KPIScore = ConvertNumberCommon.ConvertNumber(kpiScore),
                 KeyTaskScore = ConvertNumberCommon.ConvertNumber(keytaskscore),
                 OMGScore = ConvertNumberCommon.ConvertNumber(omgscore),
-                TotaleScore = totalScore,
-                TotalActualScore = totalActualScore,
+                TotaleScore = cappedTotalScore,
+                TotalActualScore = rawTotalScore,
                 CreatedBy = CurrenUser.Id
             };
             handleKPISubmit.KPITotalScore.Add(yearTotal);
@@ -915,7 +1046,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 {
                     if (target == 0)
                     {
-                        achievement = actual >= 0 ? max * 100 : 0;
+                        achievement = actual >= 0 ? max : 0;
                     }
                     else
                     {
@@ -924,25 +1055,29 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 }
                 if (kPIFormulaType == KPIFormulaType.KF2)
                 {
-                    if(target == 0)
+                    if (target == 0)
                     {
-                        achievement = actual > 0 ? 0 : max * 100;
+                        achievement = actual > 0 ? 0 : max;
                     }
-                    else                    {
-                         achievement = 2 - (actual / target);
+                    else
+                    {
+                        achievement = 2 - (actual / target);
                     }
                 }
                 if (kPIFormulaType == KPIFormulaType.KF3)
                 {
-                    if(target == 0)
+                    if (target == 0)
                     {
-                        achievement = actual > 0 ? max * 100 : 0;
+                        achievement = actual >= 0 ? max : 0;
                     }
                     else
                     {
                         achievement = target > 0 ? actual / target : 2 - (actual / target);
                     }
-                   
+                }
+                if (kPIFormulaType == KPIFormulaType.KF4)
+                {
+                    achievement = actual > target ? 0 : 1;
                 }
 
                 return achievement;
@@ -951,7 +1086,6 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             {
                 throw ex;
             }
-
         }
         private async Task<T?> SafeGetFromJsonAsync<T>(string url) where T : class
         {

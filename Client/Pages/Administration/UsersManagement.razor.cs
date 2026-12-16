@@ -2,6 +2,7 @@
 using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration.Users;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Enum;
@@ -14,11 +15,13 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Administration
 {
-    public partial class UsersManagement
+    public partial class UsersManagement : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<UserDto>? _users = new();
         private List<UserDto>? _userFilter = new();
         private RoleManagerDialog? _roleManagerDialog;
@@ -41,6 +44,16 @@ namespace AquaSolution.Client.Pages.Administration
             await CheckPermission();
             await LoadData();
             await LoadDataFilterAsync();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.Users);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task GetPage()
         {

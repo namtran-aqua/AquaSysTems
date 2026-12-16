@@ -4,6 +4,7 @@ using Blazored.LocalStorage;
 using Blazored.SessionStorage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.WebUtilities;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
@@ -84,7 +85,21 @@ public partial class Login
         AuthProvider.MarkUserAsAuthenticated(username, claims);
 
         var baseUri = Nav.BaseUri.TrimEnd('/');
-        Nav.NavigateTo($"{baseUri}/");
+        var targetUrl = $"{baseUri}/";
+        var query = QueryHelpers.ParseQuery(Nav.ToAbsoluteUri(Nav.Uri).Query);
+        if (query.TryGetValue("returnUrl", out var returnUrlValues))
+        {
+            var rawReturn = returnUrlValues.ToString().Trim().TrimStart('/');
+            if (!string.IsNullOrWhiteSpace(rawReturn) &&
+                !rawReturn.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !rawReturn.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                !rawReturn.StartsWith("//", StringComparison.Ordinal) &&
+                !rawReturn.StartsWith("login", StringComparison.OrdinalIgnoreCase))
+            {
+                targetUrl = $"{baseUri}/{rawReturn}";
+            }
+        }
+        Nav.NavigateTo(targetUrl);
     }
 
     private void TogglePassword()

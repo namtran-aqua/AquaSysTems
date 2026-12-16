@@ -1,5 +1,7 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ITSuport.RequestSuportCategory;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.ITSuport.RequestSuportCategory;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -7,10 +9,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ITSuport.RequestCategory
 {
-    public partial class RequestCategory
+    public partial class RequestCategory : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<RequestSuportCategoryDto> _requestSuportCategories = new();
         private RequestSuportCategoryModal requestSuportCategoryModal = new();
         #endregion
@@ -18,6 +22,16 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestCategory
         protected override async Task OnInitializedAsync()
         {
             await LoadData();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.ItSupportCategory);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

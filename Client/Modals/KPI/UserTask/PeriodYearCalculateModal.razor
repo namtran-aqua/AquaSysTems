@@ -132,7 +132,13 @@
                             <div style="padding: 16px; background-color: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px; display: flex; align-items: center; gap: 10px;">
                                 <Icon Type="check-circle" Style="color: #52c41a; font-size: 20px;" />
                                 <div>
-                                    <div style="font-weight: 600; font-size: 15px; color: #262626;">Điểm tổng kết Năm: @dataResult.YearScore.TotalActualScore.ToString("0.####")</div>
+                                    <div style="font-weight: 600; font-size: 15px; color: #262626;">
+                                        Điểm tổng kết Năm: @dataResult.YearScore.TotaleScore.ToString("0.####")
+                                        @if (dataResult.YearScore.TotalActualScore > dataResult.YearScore.TotaleScore)
+                                        {
+                                            <span style="font-weight: 400; font-size: 12.5px; color: #8c8c8c;"> (trước cắt trần: @dataResult.YearScore.TotalActualScore.ToString("0.####"))</span>
+                                        }
+                                    </div>
                                     <div style="color: #8c8c8c; font-size: 13px;">@dataResult.YearReason</div>
                                 </div>
                             </div>
@@ -146,7 +152,13 @@
                             <div style="padding: 16px; background-color: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px; display: flex; align-items: center; gap: 10px;">
                                 <Icon Type="check-circle" Style="color: #52c41a; font-size: 20px;" />
                                 <div>
-                                    <div style="font-weight: 600; font-size: 15px; color: #262626;">Điểm tổng kết Bán niên 2: @dataResult.H2Score.TotalActualScore.ToString("0.####")</div>
+                                    <div style="font-weight: 600; font-size: 15px; color: #262626;">
+                                        Điểm tổng kết Bán niên 2: @dataResult.H2Score.TotaleScore.ToString("0.####")
+                                        @if (dataResult.H2Score.TotalActualScore > dataResult.H2Score.TotaleScore)
+                                        {
+                                            <span style="font-weight: 400; font-size: 12.5px; color: #8c8c8c;"> (trước cắt trần: @dataResult.H2Score.TotalActualScore.ToString("0.####"))</span>
+                                        }
+                                    </div>
                                     <div style="color: #8c8c8c; font-size: 13px;">@dataResult.H2Reason</div>
                                 </div>
                             </div>
@@ -160,7 +172,13 @@
                             <div style="padding: 16px; background-color: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px; display: flex; align-items: center; gap: 10px;">
                                 <Icon Type="check-circle" Style="color: #52c41a; font-size: 20px;" />
                                 <div>
-                                    <div style="font-weight: 600; font-size: 15px; color: #262626;">Điểm tổng kết Quý 4: @dataResult.Q4Score.TotalActualScore.ToString("0.####")</div>
+                                    <div style="font-weight: 600; font-size: 15px; color: #262626;">
+                                        Điểm tổng kết Quý 4: @dataResult.Q4Score.TotaleScore.ToString("0.####")
+                                        @if (dataResult.Q4Score.TotalActualScore > dataResult.Q4Score.TotaleScore)
+                                        {
+                                            <span style="font-weight: 400; font-size: 12.5px; color: #8c8c8c;"> (trước cắt trần: @dataResult.Q4Score.TotalActualScore.ToString("0.####"))</span>
+                                        }
+                                    </div>
                                     <div style="color: #8c8c8c; font-size: 13px;">@dataResult.Q4Reason</div>
                                 </div>
                             </div>

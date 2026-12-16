@@ -1,4 +1,4 @@
-﻿@using AntDesign
+@using AntDesign
 @inject IJSRuntime JSRuntime
 @{
     RenderFragment footer = @<Template>
@@ -17,7 +17,7 @@
        Draggable="true"
        Style="z-index: 9999;width:1000px ;height:80vh !important ; margin-top:-80px"
        Footer="@footer" Title="Permission Settings">
-    <div class="modal-body" style="width:100%;overflow-x:scroll ;max-height:60vh; ">
+    <div class="modal-body" style="width:100%;overflow-x:auto ;max-height:60vh; ">
 
         <Collapse Accordion="false">
             @foreach (var group in listAllPermission)

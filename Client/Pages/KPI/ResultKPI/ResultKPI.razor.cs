@@ -1,8 +1,10 @@
-﻿using AntDesign;
+using AntDesign;
 using AntDesign.TableModels;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Common.ExcelHelper;
 using AquaSolution.Client.Modals.KPI.KPISubmit;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.ITSuport.RequestSuport;
 using AquaSolution.Shared.KPI.KPISubmit;
@@ -18,20 +20,53 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace AquaSolution.Client.Pages.KPI.ResultKPI
 {
-    public partial class ResultKPI
+    public partial class ResultKPI : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<ViewResultKpiDto> DataSource { get; set; }
         private List<ViewResultKpiDto> DataFilter { get; set; }
         private ApprovalTaskModal ApprovalTaskModal = new ApprovalTaskModal();
         private UserDto? CurrenUser { get; set; }
+
+        private sealed class PeriodSelectOption<T>
+        {
+            public T Value { get; set; } = default!;
+            public string Label { get; set; } = string.Empty;
+        }
+
+        private int? SelectedYear { get; set; }
+        private string SelectedPeriodType { get; set; } = "ALL";
+        private int? SelectedPeriodValue { get; set; }
+
+        private List<PeriodSelectOption<int?>> _yearOptions = new();
+        private readonly List<PeriodSelectOption<string>> _periodTypeOptions = new()
+        {
+            new() { Value = "ALL", Label = "Tất cả kỳ" },
+            new() { Value = "MONTH", Label = "Tháng (Month)" },
+            new() { Value = "QUARTER", Label = "Quý (Quarter)" },
+            new() { Value = "HALFYEAR", Label = "Bán niên (HalfYear)" },
+            new() { Value = "YEAR", Label = "Cả năm (Year)" }
+        };
+        private List<PeriodSelectOption<int?>> _periodValueOptions = new();
         #endregion
         #region Init
         protected override async Task OnInitializedAsync()
         {
             await LoadCurrenUser();
             await LoadData();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiResult);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadCurrenUser()
         {
@@ -73,10 +108,18 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
             {
                 DataSource = new();
             }
-            DataFilter = DataSource;
+            _yearOptions = DataSource
+                .Where(x => x.Year.HasValue && x.Year.Value > 0)
+                .Select(x => x.Year!.Value)
+                .Distinct()
+                .OrderByDescending(y => y)
+                .Select(y => new PeriodSelectOption<int?> { Value = y, Label = $"Năm {y}" })
+                .ToList();
+
+            ApplyFilters();
             //add Filter
             // Filter tháng
-            _monthFilter = DataFilter
+            _monthFilter = DataSource
                 .Where(x => x.Month.HasValue && x.Month.Value > 0)
                 .Select(x => new TableFilter<int?>
                 {
@@ -89,7 +132,7 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
                 .ToArray();
 
             // Filter quý
-            _quaterFilter = DataFilter
+            _quaterFilter = DataSource
                 .Where(x => x.Quarter.HasValue && x.Quarter.Value > 0)
                 .Select(x => new TableFilter<int?>
                 {
@@ -102,7 +145,7 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
                 .ToArray();
 
             // Filter nửa năm
-            _halfYearFilter = DataFilter
+            _halfYearFilter = DataSource
                 .Where(x => x.HalfYear.HasValue && x.HalfYear.Value > 0)
                 .Select(x => new TableFilter<int?>
                 {
@@ -115,7 +158,7 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
                 .ToArray();
 
             // Filter năm
-            _yearFilter = DataFilter
+            _yearFilter = DataSource
                 .Where(x => x.Year.HasValue && x.Year.Value > 0)
                 .Select(x => new TableFilter<int?>
                 {
@@ -169,17 +212,25 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
                 var selectedQuarters = _quaterFilter.Where(f => f.Selected).Select(f => f.Value).ToList();
                 var selectedHalfYears = _halfYearFilter.Where(f => f.Selected).Select(f => f.Value).ToList();
                 var selectedYears = _yearFilter.Where(f => f.Selected).Select(f => f.Value).ToList();
-                var filteredData = DataFilter.Where(row =>
+                var filteredData = (DataFilter ?? new List<ViewResultKpiDto>()).Where(row =>
                     (selectedMonths.Count == 0 || (row.Month.HasValue && selectedMonths.Contains(row.Month.Value))) &&
                     (selectedQuarters.Count == 0 || (row.Quarter.HasValue && selectedQuarters.Contains(row.Quarter.Value))) &&
                     (selectedHalfYears.Count == 0 || (row.HalfYear.HasValue && selectedHalfYears.Contains(row.HalfYear.Value))) &&
                     (selectedYears.Count == 0 || (row.Year.HasValue && selectedYears.Contains(row.Year.Value)))
                 ).ToList();
 
-                var data = filteredData;
+                var periodTag = SelectedPeriodType switch
+                {
+                    "MONTH" => SelectedPeriodValue.HasValue ? $"M{SelectedPeriodValue}" : "Month",
+                    "QUARTER" => SelectedPeriodValue.HasValue ? $"Q{SelectedPeriodValue}" : "Quarter",
+                    "HALFYEAR" => SelectedPeriodValue.HasValue ? $"H{SelectedPeriodValue}" : "HalfYear",
+                    "YEAR" => "Year",
+                    _ => "All"
+                };
+                var yearTag = SelectedYear.HasValue ? $"{SelectedYear}" : "AllYears";
                 string[] excludeProperties = { "SubmitId", "DepartmentId", "FactoryId", "kPITotalScoreType" };
-                var excelBytes = ExcelFileGenerator.GenerateExcelFile(data, null, excludeProperties);
-                await JS.InvokeVoidAsync("saveAsFile", $"KPIResult_{DateTime.Now:yyyyMMdd_HHmmss}.xls",
+                var excelBytes = ExcelFileGenerator.GenerateExcelFile(filteredData, null, excludeProperties);
+                await JS.InvokeVoidAsync("saveAsFile", $"KPIResult_{periodTag}_{yearTag}_{DateTime.Now:yyyyMMdd_HHmmss}.xls",
                     Convert.ToBase64String(excelBytes));
 
             }
@@ -195,10 +246,80 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
         {
             WorkDayId = null;
             FullName = null;
-            //DataFilter = DataSource;
+            SelectedYear = null;
+            SelectedPeriodType = "ALL";
+            SelectedPeriodValue = null;
+            _periodValueOptions = new();
             await LoadData();
             _tableRef?.ReloadData();
             await InvokeAsync(StateHasChanged);
+        }
+
+        private string GetPeriodValuePlaceholder() => SelectedPeriodType switch
+        {
+            "MONTH" => "Tất cả tháng",
+            "QUARTER" => "Tất cả quý",
+            "HALFYEAR" => "Tất cả bán niên",
+            _ => "Chọn"
+        };
+
+        private void OnPeriodTypeChanged()
+        {
+            SelectedPeriodValue = null;
+            _periodValueOptions = SelectedPeriodType switch
+            {
+                "MONTH" => Enumerable.Range(1, 12)
+                    .Select(m => new PeriodSelectOption<int?> { Value = m, Label = $"Tháng {m}" })
+                    .ToList(),
+                "QUARTER" => Enumerable.Range(1, 4)
+                    .Select(q => new PeriodSelectOption<int?> { Value = q, Label = $"Quý {q}" })
+                    .ToList(),
+                "HALFYEAR" => Enumerable.Range(1, 2)
+                    .Select(h => new PeriodSelectOption<int?> { Value = h, Label = $"Bán niên {h}" })
+                    .ToList(),
+                _ => new()
+            };
+            ApplyFilters();
+        }
+
+        private void ApplyFilters()
+        {
+            if (DataSource == null)
+            {
+                DataFilter = new();
+                return;
+            }
+
+            var workDayId = StringHelper.NormalizeText(WorkDayId?.Trim());
+            var fullName = StringHelper.NormalizeText(FullName?.Trim());
+
+            IEnumerable<ViewResultKpiDto> query = DataSource;
+
+            if (!string.IsNullOrWhiteSpace(workDayId))
+            {
+                query = query.Where(x => !string.IsNullOrEmpty(x.WorkDayId) && StringHelper.NormalizeText(x.WorkDayId).Contains(workDayId));
+            }
+
+            if (!string.IsNullOrWhiteSpace(fullName))
+            {
+                query = query.Where(x => !string.IsNullOrEmpty(x.UserName) && StringHelper.NormalizeText(x.UserName).Contains(fullName));
+            }
+
+            if (SelectedYear.HasValue)
+            {
+                query = query.Where(x => x.Year == SelectedYear.Value);
+            }
+
+            query = SelectedPeriodType switch
+            {
+                "MONTH" => query.Where(x => x.Month.HasValue && x.Month.Value > 0 && (!SelectedPeriodValue.HasValue || x.Month == SelectedPeriodValue.Value)),
+                "QUARTER" => query.Where(x => x.Quarter.HasValue && x.Quarter.Value > 0 && (!SelectedPeriodValue.HasValue || x.Quarter == SelectedPeriodValue.Value)),
+                "HALFYEAR" => query.Where(x => x.HalfYear.HasValue && x.HalfYear.Value > 0 && (!SelectedPeriodValue.HasValue || x.HalfYear == SelectedPeriodValue.Value)),
+                "YEAR" => query.Where(x => !x.Month.HasValue && !x.Quarter.HasValue && !x.HalfYear.HasValue),
+                _ => query
+            };
+
+            DataFilter = query.ToList();
         }
 
         private string? WorkDayId { get; set; }
@@ -222,26 +343,7 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
         {
             try
             {
-                var workDayId = StringHelper.NormalizeText(WorkDayId?.Trim());
-                var fullName = StringHelper.NormalizeText(FullName?.Trim());
-
-                if (DataSource != null)
-                {
-                    var filtered = DataSource
-                        .Where(x =>
-                            (string.IsNullOrWhiteSpace(workDayId) || (!string.IsNullOrEmpty(x.WorkDayId) && StringHelper.NormalizeText(x.WorkDayId).Contains(workDayId))) &&
-                            (string.IsNullOrWhiteSpace(fullName) || (!string.IsNullOrEmpty(x.UserName) && StringHelper.NormalizeText(x.UserName).Contains(fullName)))
-                        )
-                        .ToList();
-
-                    if (string.IsNullOrWhiteSpace(workDayId) &&
-                        string.IsNullOrWhiteSpace(fullName))
-                    {
-                        filtered = DataSource;
-                    }
-
-                    DataFilter = filtered;
-                }
+                ApplyFilters();
             }
             catch (Exception ex)
             {

@@ -1,5 +1,7 @@
-﻿
+
 using AquaSolution.Client.Modals.SemiReport.CusPack;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.SemiReport;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -7,10 +9,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ScanSemi
 {
-    public partial class CusPack
+    public partial class CusPack : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<CusPackNoDto> _cusPackNo = new();
         private CusPackModal cusPackModal = new();
         public bool Loading { get; set; }
@@ -19,7 +23,16 @@ namespace AquaSolution.Client.Pages.ScanSemi
         protected override async Task OnInitializedAsync()
         {
             await LoadData();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.CusPack);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

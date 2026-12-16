@@ -1,4 +1,4 @@
-﻿using AntDesign;
+using AntDesign;
 using AntDesign.Select.Internal;
 using AquaSolution.Client.Common.SendEmailHelper;
 using AquaSolution.Shared.Administration.UserManagements;
@@ -178,7 +178,10 @@ namespace AquaSolution.Client.Modals.ManageMedicalRooms.RequestClinics
             if (response.IsSuccessStatusCode)
             {
                 var manager = Listusers.FirstOrDefault(x=>x.Id == HandleMyRequestClinic.ManagerId);
-                await SendEmailRequestClinic.SendEmailRequestAsync(manager.Email);
+                if (!string.IsNullOrWhiteSpace(manager?.Email))
+                {
+                    await SendEmailRequestClinic.SendEmailRequestAsync(manager.Email, HandleMyRequestClinic.Id);
+                }
                 await Message.Success("Success!");
                 IsVisible = false;
                 await OnSaved.InvokeAsync(); 

@@ -1,6 +1,8 @@
 using AquaSolution.Data.Connection;
 using AquaSolution.Server;
+using AquaSolution.Server.Filters;
 using AquaSolution.Server.Services.Common.Hangfire;
+using AquaSolution.Server.Services.Common.Realtime;
 using AquaSolution.Server.Services.Hangfire;
 using AquaSolution.Server.Services.ScrapManagetment.MaterialServices;
 using AquaSolution.Server.SignalR;
@@ -16,9 +18,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ===================== MVC + API =====================
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IItsmRealtimeNotifier, ItsmRealtimeNotifier>();
+builder.Services.AddSingleton<ItsmRealtimeActionFilter>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
-builder.Services.AddControllers()
+builder.Services.AddControllers(opt =>
+    {
+        opt.Filters.AddService<ItsmRealtimeActionFilter>();
+    })
     .AddJsonOptions(opt =>
     {
         opt.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
@@ -40,6 +47,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuer = false,
             ValidateAudience = false,
             ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? "ThisIsASuperSecretJwtKeyThatIsAtLeast32Chars!"))

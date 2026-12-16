@@ -55,8 +55,8 @@
     <button @onclick="Search" style="margin-left:5px;border-color:#fff"><Icon Type="search" />Search</button>
     <button @onclick="Reset" style="margin-left:5px;border-color:#fff"><Icon Type="undo" />Reset</button>
 </div>
-<div style="width:99%;overflow-x:scroll ;max-height:70vh; ">
-    <Table TItem="InventoryDto"
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="InventoryDto"
            Size="TableSize.Small"
            @ref="tableRef"
            Class="customTable fix-table-header"

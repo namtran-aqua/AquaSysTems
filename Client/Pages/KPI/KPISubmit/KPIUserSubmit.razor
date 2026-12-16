@@ -1,4 +1,4 @@
-﻿@page "/kpi-submit"
+@page "/kpi-submit"
 @using AntDesign
 @inject ModalService modal
 @inject NavigationManager Navigation
@@ -12,7 +12,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using AquaSolution.Shared.KPI.KPISubmit
 @inject AuthenticationStateProvider AuthStateProvider
-<PageTitle>RequestSuport</PageTitle>
+<PageTitle>Submit KPI</PageTitle>
 <div class="mb-3">
     <style>
         .custom-button-type {
@@ -50,8 +50,8 @@
     </style>
     @if (!IsLock)
     {
-        <div style="display: flex;  align-items: center; margin-bottom: 10px; ">
-            <button @onclick="ViewTarget" style="margin-left:5px;border-color:#fff"><Icon Type="eye" />View Target</button>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <button @onclick="ViewTarget"><Icon Type="eye" />View Target</button>
             <button @onclick="SelectedKpi" class="btn btn-primary custom-button-type">
                 <Icon Type="plus" />Selected KPI
             </button>
@@ -59,7 +59,7 @@
     }
 </div>
 
-<div style="width:98%;overflow-x:scroll ;max-height:70vh; ">
+<div class="itsm-table-fill">
     @{
         if (IsLock)
         {
@@ -71,13 +71,13 @@
         }
         else
         {
-            <Table TItem="ViewKPITotalScoreDto"
+            <Table PageSize="20" TItem="ViewKPITotalScoreDto"
                    @ref="TableRef"
                    Size="TableSize.Small"
                    Class="customTable fix-table-header"
                    DataSource="DataSource">
                 <ColumnDefinitions Context="row">
-                    <Column Fixed="ColumnFixPlacement.Left" TData="ViewKPITotalScoreDto" Width="50px" Context="row">
+                    <Column Fixed="ColumnFixPlacement.Left" TData="ViewKPITotalScoreDto" Width="56px" Align="ColumnAlign.Center" Context="row">
                         <Template>
                             <Popover Title="Actions" Trigger="new Trigger[] { Trigger.Click }" Placement="Placement.Bottom">
                                 <ChildContent>
@@ -93,7 +93,7 @@
                             </Popover>
                         </Template>
                     </Column>
-                    <PropertyColumn HeaderStyle="text-align: center;"  Width="300px" Title="Title" Property="c => c.Title"></PropertyColumn>
+                    <PropertyColumn HeaderStyle="text-align: center;" Title="Title" Property="c => c.Title"></PropertyColumn>
                     <PropertyColumn HeaderStyle="text-align: center;" Width="100px" Title="Status" Property="c => c.Status">
                         <Tag Color="@GetTagColor.GetTagColorCss(row.Status.ToString())">@row.Status</Tag>
                     </PropertyColumn>
@@ -102,8 +102,8 @@
                     <PropertyColumn HeaderStyle="text-align: center;" Width="100px" Format="0.####" Title="KPIScore" Property="c => c.KPIScore"></PropertyColumn>
                     <PropertyColumn HeaderStyle="text-align: center;" Width="100px" Format="0.####" Title="KeyTaskScore" Property="c => c.KeyTaskScore"></PropertyColumn>
                     <PropertyColumn HeaderStyle="text-align: center;" Width="100px" Format="0.####" Title="OMGScore" Property="c => c.OMGScore"></PropertyColumn>
-                    <PropertyColumn HeaderStyle="text-align: center;" Width="100px" Format="0.####" Title="TotaleScore" Property="c => c.TotaleScore"></PropertyColumn>
-                    <PropertyColumn HeaderStyle="text-align: center;" Width="50px" Title="Year" Property="c => c.Year"></PropertyColumn>
+                    <PropertyColumn HeaderStyle="text-align: center;" Width="100px" Format="0.####" Title="Total Score" Property="c => c.TotaleScore"></PropertyColumn>
+                    <PropertyColumn HeaderStyle="text-align: center;" Width="75px" Title="Year" Property="c => c.Year"></PropertyColumn>
                   
                 </ColumnDefinitions>
             </Table>

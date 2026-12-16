@@ -1,6 +1,8 @@
 using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ScrapManagement.FlowApprovalScraps;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.ScrapManagement.FlowApprovals;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
@@ -8,11 +10,13 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Scrap
 {
-    public partial class FlowApprovalScrap
+    public partial class FlowApprovalScrap : IDisposable
     {
         #region Declaration
         [Inject] public HttpClient Http { get; set; }
         [Inject] public IMessageService Message { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
 
         private UserDto? CurrentUser { get; set; }
         private List<FlowApprovalResponse> ListFlowApproval { get; set; } = new();
@@ -36,6 +40,16 @@ namespace AquaSolution.Client.Pages.Scrap
             var currentUserClass = new CurrenUser(Http, AuthStateProvider);
             CurrentUser = await currentUserClass.LoadCurrenUser();
             await LoadFlows();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadFlows();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.ScrapFlow);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
 
         private async Task LoadFlows()

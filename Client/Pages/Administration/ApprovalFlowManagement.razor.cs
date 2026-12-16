@@ -1,5 +1,6 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration.ApprovalFlows;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.ApprovalFlows;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
@@ -10,10 +11,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Administration
 {
-    public partial class ApprovalFlowManagement
+    public partial class ApprovalFlowManagement : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<ApprovalFlowDto>? _listApprovalFlow = new();
         private List<ApprovalFlowGroupDto> _groupedList = new();
         private ApprovalFlowModal approvalFlowModal;
@@ -23,7 +26,16 @@ namespace AquaSolution.Client.Pages.Administration
         protected override async Task OnInitializedAsync()
         {
             await LoadDataAsync();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadDataAsync();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.ApprovalFlow);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadDataAsync()
         {

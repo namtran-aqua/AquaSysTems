@@ -1,13 +1,17 @@
-﻿using AntDesign;
+using AntDesign;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.ManageMedicalRooms.Inventories;
 using Microsoft.AspNetCore.Components;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ManageMedicalRooms.ReportInventories
 {
-    public partial class ReportInventory
+    public partial class ReportInventory : IDisposable
     {
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private LoadReportInventoryDto loadReportInventory = new LoadReportInventoryDto();
 
         protected override async Task OnInitializedAsync()
@@ -15,7 +19,12 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.ReportInventories
             LoadMonthAndYearSelected();
             await LoadData();
             SelectedChange += LoadData;
+            _realtimeSub = Realtime.Subscribe(LoadData, ItsmRealtimeTopics.ReportInventory);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

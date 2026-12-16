@@ -1,4 +1,4 @@
-@page "/user-management"
+﻿@page "/user-management"
 @using AquaSolution.Client.Common
 @using AquaSolution.Client.Common.GetInitial_helpers
 @using AquaSolution.Client.Modals.Administration.Users
@@ -96,8 +96,8 @@
     <!-- #endregion -->
 
 </div>
-<div style="width:100%;overflow-x:scroll ;max-height:70vh; ">
-    <Table TItem="UserDto"
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="UserDto"
            @ref="_tableRef"
            Size="TableSize.Small"
            Bordered

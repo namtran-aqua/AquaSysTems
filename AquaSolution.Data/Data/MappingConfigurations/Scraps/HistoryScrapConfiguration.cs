@@ -1,4 +1,4 @@
-﻿
+
 using AquaSolution.Data.Data.Entities.Admin;
 using AquaSolution.Data.Data.Entities.Scraps;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +51,8 @@ namespace AquaSolution.Data.Data.MappingConfigurations.Scraps
             builder.Property(e => e.TotalAmount)
                .HasColumnType("decimal(18,4)")
                .HasDefaultValue(0m);
-
+            builder.Property(x => x.Responsibility)
+               .HasMaxLength(500);
 
         }
     }

@@ -20,8 +20,27 @@
 <div class="its-page">
     <style>
         .its-page {
-            padding: 0.5rem;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .its-header-bar {
+            flex-shrink: 0;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
 
         /* ── Header ── */
@@ -29,26 +48,27 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 0.75rem;
+            margin-bottom: 0;
         }
 
         .its-header-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
         }
 
         .its-header-left h3 {
             margin: 0;
-            font-size: 18px;
-            font-weight: 500;
-            color: #141414;
+            font-size: 19px;
+            font-weight: 700;
+            color: #0f172a;
+            text-transform: uppercase;
         }
 
         .its-header-icon {
-            width: 36px;
-            height: 36px;
-            background-color: #e6f4ff;
+            width: 40px;
+            height: 40px;
+            background-color: #e0f2fe;
             border-radius: 8px;
             display: flex;
             align-items: center;
@@ -56,8 +76,8 @@
         }
 
         .its-header-icon .anticon {
-            font-size: 18px;
-            color: #1677ff;
+            font-size: 19px;
+            color: #0284c7;
         }
 
         /* ── Stats ── */
@@ -65,19 +85,26 @@
             display: grid;
             grid-template-columns: repeat(6, 1fr);
             gap: 8px;
-            margin-bottom: 0.5rem;
+            margin-bottom: 0;
         }
 
         .its-stat-card {
             background-color: #ffffff;
-            border: 1px solid #d9d9d9;
-            border-radius: 10px;
-            padding: 5px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 14px;
             display: flex;
             align-items: center;
             gap: 12px;
             min-width: 0;
+            cursor: pointer;
+            transition: all 0.15s ease;
         }
+
+            .its-stat-card:hover {
+                border-color: #93c5fd;
+                background-color: #f8fafc;
+            }
 
         .its-stat-icon-wrap {
             width: 38px;
@@ -114,48 +141,40 @@
             gap: 8px;
             align-items: center;
             flex-wrap: wrap;
-            margin-bottom: 1.25rem;
+            margin-bottom: 0;
         }
 
         .its-toolbar .ant-input-affix-wrapper {
-            border-radius: 20px !important;
-            font-size: 12px !important;
-            width: 180px ;
+            border-radius: 6px !important;
+            font-size: 13px !important;
+            width: 180px;
         }
 
         .its-toolbar .ant-select-selector {
-            border-radius: 20px !important;
-            font-size: 12px !important;
+            border-radius: 6px !important;
+            font-size: 13px !important;
         }
 
         .its-btn-action {
-            border-radius: 20px !important;
-            font-size: 12px !important;
+            border-radius: 6px !important;
+            font-size: 13px !important;
             display: flex !important;
             align-items: center;
-            gap: 5px;
+            gap: 6px;
         }
 
         .its-toolbar-divider {
             width: 1px;
             height: 20px;
-            background: #d9d9d9;
+            background: #e2e8f0;
             flex-shrink: 0;
         }
 
-        /* ── Table ── */
-        .its-table-wrap {
-            border: 1px solid #d9d9d9;
-            border-radius: 12px;
-            overflow: hidden;
-            max-height:60vh;
-        }
-
-        .its-table-wrap table thead th {
-            position: sticky !important;
-            top: 0;
-            z-index: 8;
-            background-color: #fafafa !important;
+        /* ── Table: lấp đầy phần còn lại của Card (xem .itsm-table-fill trong app.css) ── */
+        .its-page .its-table-wrap.itsm-table-fill {
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
         }
 
         /* ── Status badge ── */
@@ -182,41 +201,69 @@
             gap: 8px;
         }
 
-        .ant-table-pagination {
-            position: sticky;
-            bottom: 0;
-            background: white;
-            padding: 8px 16px;
-            margin: 0 !important;
-            border-top: 1px solid #d9d9d9;
-            z-index: 9;
-        }
         .btn-custom {
-            border-radius: 8px !important;
-            padding: 3px 8px !important;
-            height: 30px !important;
+            border-radius: 5px !important;
+            padding: 0 7px !important;
+            height: 26px !important;
+        }
+
+        .its-table-wrap .ant-table table {
+            table-layout: fixed;
+            width: 100%;
+            min-width: 1280px;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+        }
+
+        .its-table-wrap .ant-table-thead > tr > th:last-child,
+        .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row) > td:last-child {
+            position: sticky !important;
+            right: 0 !important;
+            width: 120px !important;
+            min-width: 120px !important;
+            max-width: 120px !important;
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            text-align: center !important;
+            box-shadow: -3px 0 8px -2px rgba(15, 23, 42, 0.1) !important;
+        }
+
+        .its-table-wrap .ant-table-thead > tr > th:last-child {
+            z-index: 16 !important;
+            background-color: #f8fafc !important;
+        }
+
+        .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row) > td:last-child {
+            z-index: 5 !important;
+            background-color: #ffffff;
+        }
+
+        .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row):hover > td:last-child {
+            background-color: #f1f5f9 !important;
+        }
+
+        .its-action-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .its-action-group .ant-btn,
+        .its-action-group .btn-custom {
+            width: 28px !important;
+            min-width: 28px !important;
+            height: 28px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
     </style>
 
-    <!-- Header -->
-    <div class="its-header">
-        <div class="its-header-left">
-            <div class="its-header-icon">
-                <Icon Type="customer-service" Theme="IconThemeType.Outline" />
-            </div>
-            <h3>IT Support requests</h3>
-        </div>
-       @*  @if (Created)
-        {
-            <Button Type="ButtonType.Primary"
-                    Shape="ButtonShape.Round"
-                    OnClick="CreatedAsync"
-                    Style="display:flex;align-items:center;gap:5px;font-weight:500;">
-                <Icon Type="plus" /> New ticket
-            </Button>
-        } *@
-    </div>
-
+    <div class="its-header-bar">
     <!-- Stats -->
     <div class="its-stats">
         <div class="its-stat-card" @onclick='() => FilterByStatus("Total")'>
@@ -280,9 +327,8 @@
              @if (Created)
         {
             <Button Type="ButtonType.Primary"
-                    Shape="ButtonShape.Round"
                     OnClick="CreatedAsync"
-                    Style="display:flex;align-items:center;gap:5px;font-weight:400;">
+                    Style="display:flex;align-items:center;gap:6px;">
                 <Icon Type="plus" /> New ticket
             </Button>
         }
@@ -342,37 +388,27 @@
 
         <div class="its-toolbar-divider"></div>
 
-        <Button Class="its-btn-action" OnClick="Search" Shape="ButtonShape.Round" Type="ButtonType.Primary">
+        <Button Class="its-btn-action" OnClick="Search" Type="ButtonType.Primary">
             <Icon Type="search" /> Search
         </Button>
-        <Button Class="its-btn-action" OnClick="Reset" Shape="ButtonShape.Round">
+        <Button Class="its-btn-action" OnClick="Reset">
             <Icon Type="undo" /> Reset
         </Button>
     </div>
-@*      @if (Created)
-        {
-            <Button Type="ButtonType.Primary"
-                    Shape="ButtonShape.Round"
-                    OnClick="CreatedAsync"
-                    Style="display:flex;align-items:center;gap:5px;font-weight:500; margin-bottom:10px">
-                <Icon Type="plus" /> New ticket
-            </Button>
-        } *@
+    </div>
     <!-- Table -->
-    <div class="its-table-wrap">
+    <div class="its-table-wrap itsm-table-fill">
         <Table TItem="RequestSuportDto"
                Size="TableSize.Small"
                Loading="@Loading"
                DataSource="_requestSuportFillter"
                Total="_total"
-               ScrollX="1000"
-               ScrollY="55vh"
                PageIndex="_currentPage"
                PageSize="_pageSize"
                OnChange="OnTableChange">
             <ColumnDefinitions Context="row">
 
-                <PropertyColumn Width="120" Title="Ticket code" Property="c => c.TicketCode">
+                <PropertyColumn Width="105px" Title="Ticket code" Property="c => c.TicketCode">
                     <Template>
                         <span style="font-family:monospace;font-size:12px;color:#595959;">
                             @row.TicketCode
@@ -380,7 +416,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="220" Title="Title" Property="c => c.RequestTitle">
+                <PropertyColumn Title="Title" Property="c => c.RequestTitle">
                     <Template>
                         <a href="javascript:void(0);" @onclick="() => ViewAsync(row)"
                            style="color:#1677ff;font-weight:500;">
@@ -389,7 +425,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="130" Title="Status" Property="c => c.Status">
+                <PropertyColumn Width="120px" Title="Status" Property="c => c.Status">
                     <Template>
                         @{
                             string color = "", bgColor = "";
@@ -414,7 +450,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="160" Title="Requested by" Property="c => c.RequestByName">
+                <PropertyColumn Width="190px" Title="Requested by" Property="c => c.RequestByName">
                     <Template>
                         <div class="user-cell">
                             <span style="font-size:13px;">@row.RequestByName</span>
@@ -422,7 +458,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="160" Title="Technician" Property="c => c.TechnicianName">
+                <PropertyColumn Width="190px" Title="Technician" Property="c => c.TechnicianName">
                     <Template>
                         @if (string.IsNullOrWhiteSpace(row.TechnicianName))
                         {
@@ -437,15 +473,15 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="140" Title="Category" Property="c => c.RequestSuportCategoryName" />
+                <PropertyColumn Width="130px" Title="Category" Property="c => c.RequestSuportCategoryName" />
 
-                <PropertyColumn Width="115" Title="Created date" Property="c => c.CreatedDate" Format="dd/MM/yyyy HH:mm" />
+                <PropertyColumn Width="145px" Title="Created date" Property="c => c.CreatedDate" Format="dd/MM/yyyy HH:mm" />
 
                 <Column Fixed="ColumnFixPlacement.Right"
                         TData="RequestSuportDto"
-                        Width="80"
+                        Width="120px"
+                        Align="ColumnAlign.Center"
                         Context="row"
-                        
                         Title="Actions">
                     <Template>
                         @{
@@ -457,7 +493,7 @@
                             : disable3;
                         }
 
-                        <Space Style="gap: 4px">
+                        <div class="its-action-group">
                             <Button Type="ButtonType.Default"
                                     Size="ButtonSize.Small"
                                     Class="btn-custom"
@@ -486,7 +522,7 @@
                                     <Icon Type="delete" />
                                 </Button>
                             }
-                        </Space>
+                        </div>
                     </Template>
                 </Column>
 

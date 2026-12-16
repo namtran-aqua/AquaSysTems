@@ -1,6 +1,8 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.KPI.KPITask;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.Enum.KPIType;
@@ -17,11 +19,13 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.KPI.KPITask
 {
-    public partial class KPITaskManagement
+    public partial class KPITaskManagement : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<KPITaskDto> DataSource = new();
         private List<KPITaskDto> DataFilter = new();
         private Table<KPITaskDto> tableRef;
@@ -40,8 +44,16 @@ namespace AquaSolution.Client.Pages.KPI.KPITask
             await CheckPermission();
             await LoadData();
             await LoadDataFilter();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiTask);
+        }
 
-
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

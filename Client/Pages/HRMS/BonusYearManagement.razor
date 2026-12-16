@@ -1,4 +1,4 @@
-﻿@page "/bonus-year-management"
+@page "/bonus-year-management"
 @using AquaSolution.Client.Common
 @using AquaSolution.Client.Modals.Administration.Users
 @using AntDesign
@@ -10,7 +10,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject AuthenticationStateProvider AuthStateProvider
 @inject PermissionService permissionService
-<PageTitle>Users</PageTitle>
+<PageTitle>Bonus Year Management</PageTitle>
 <div class="mb-3">
     <style>
         .custom-button-type {
@@ -71,8 +71,8 @@
         <button @onclick="Reset" style="margin-left:5px;border-color:#fff"><Icon Type="undo" />Reset</button>
     </div>
 </div>
-<div style="width:100%;overflow-x:scroll ;max-height:70vh; ">
-    <Table TItem="BonusYearDto"
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="BonusYearDto"
            @ref="_tableRef"
            Size="TableSize.Small"
            Bordered

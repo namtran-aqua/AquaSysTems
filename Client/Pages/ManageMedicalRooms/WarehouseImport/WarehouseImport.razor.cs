@@ -1,15 +1,19 @@
-﻿
+
 using AquaSolution.Client.Modals.ManageMedicalRooms.WarehouseImports;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.ManageMedicalRooms.WarehouseImports;
 using Microsoft.AspNetCore.Components;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ManageMedicalRooms.WarehouseImport
 {
-    public partial class WarehouseImport
+    public partial class WarehouseImport : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<LoadWarehouseImportDto> _listWarehouseImport = new List<LoadWarehouseImportDto>();
         private WarehouseImportModal _warehouseImportModal { get; set; } = new();
         #endregion
@@ -17,7 +21,12 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.WarehouseImport
         protected override async Task OnInitializedAsync()
         {
             await LoadDataAsync();
+            _realtimeSub = Realtime.Subscribe(LoadDataAsync, ItsmRealtimeTopics.WarehouseImport);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadDataAsync()
         {

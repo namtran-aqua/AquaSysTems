@@ -32,15 +32,15 @@
 }
 <style>
     .customMonthInfor {
-        width: fit-content !important;
+        width: 100% !important;
     }
 
-    .customH {
-        color: red;
-        margin-left: 10px;
+    .customMonthInfor .ant-collapse-content-box {
+        overflow-x: hidden;
+        padding: 12px !important;
     }
 </style>
-<Modal @bind-Visible="IsModalVisible" Style="z-index: 9999;width:1600px ;height:78vh !important ;top:3px" Draggable="true" Footer="@footer">
+<Modal @bind-Visible="IsModalVisible" Style="z-index: 9999; width: 1500px; top: 16px;" Draggable="true" Footer="@footer">
     <Select TItem="DealineManagementDto"
             TItemValue="DealineManagementDto"
             DataSource="@DealineManagement"
@@ -53,29 +53,44 @@
     @if (IsInputActual)
     {
         <GridContent>
-            <div style="width:100%;overflow-x:scroll ;height:65vh; ">
+            <div style="width:100%; overflow-x:auto; max-height:62vh;">
                 <Tabs @bind-ActiveKey="activeTabKey" Centered>
                     <TabPane Key="1">
-                        <Table TItem="HandleActualDto"
-                               Size="TableSize.Small"
-                               Bordered
-                               HidePagination
-                               Class="customTable fix-table-header"
-                               DataSource="HandleActualDto">
-                            <ColumnDefinitions Context="row">
-                                <PropertyColumn Width="100px" Title="Index" Property="c => c.KPIIndexType"></PropertyColumn>
-                                <PropertyColumn Width="100px" Title="Category" Property="c => c.KPICategory"></PropertyColumn>
-                                <PropertyColumn Width="320px" Title="TaskName" Property="c => c.TaskName"></PropertyColumn>
-                                <PropertyColumn Width="220px" Title="Formula" Property="c => c.Formula"></PropertyColumn>
-                                <PropertyColumn Width="220px" Title="Quartercalculated" Property="c => c.calculated"></PropertyColumn>
-                                <PropertyColumn Width="220px" Title="Weight" Property="c => c.Weight"></PropertyColumn>
-                                <PropertyColumn Width="90px" Title="Unit" Property="c => c.Unit"></PropertyColumn>
-                                <PropertyColumn Width="100px" Title="Target" Property="c => c.TargetValue" Format="0.####"></PropertyColumn>
-                                <Column Title="Actual" Width="100px" TData="HandleActualDto">
-                                    <AntDesign.InputNumber @bind-Value="row.ActualValue" DefaultValue="0" Format="0.####" />
-                                </Column>
-                            </ColumnDefinitions>
-                        </Table>
+                        <div id="kpi-submit-drag-table" class="kpi-drag-table">
+                            <Table TItem="HandleActualDto"
+                                   Size="TableSize.Small"
+                                   Bordered
+                                   HidePagination
+                                   Class="customTable fix-table-header"
+                                   DataSource="HandleActualDto">
+                                <ColumnDefinitions Context="row">
+                                    <Column Title="Thứ tự" Width="74px" Align="ColumnAlign.Center" TData="HandleActualDto">
+                                        @{
+                                            var rowIdx = HandleActualDto.IndexOf(row);
+                                        }
+                                        <div class="kpi-drag-handle" data-row-index="@rowIdx" title="Kéo thả để đổi thứ tự">
+                                            <svg class="kpi-drag-grip" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+                                                <circle cx="5.5" cy="3.5" r="1.2" /><circle cx="10.5" cy="3.5" r="1.2" />
+                                                <circle cx="5.5" cy="8" r="1.2" /><circle cx="10.5" cy="8" r="1.2" />
+                                                <circle cx="5.5" cy="12.5" r="1.2" /><circle cx="10.5" cy="12.5" r="1.2" />
+                                            </svg>
+                                            <span class="kpi-drag-order">@(rowIdx + 1)</span>
+                                        </div>
+                                    </Column>
+                                    <PropertyColumn Width="100px" Title="Index" Property="c => c.KPIIndexType"></PropertyColumn>
+                                    <PropertyColumn Width="100px" Title="Category" Property="c => c.KPICategory"></PropertyColumn>
+                                    <PropertyColumn Width="320px" Title="TaskName" Property="c => c.TaskName"></PropertyColumn>
+                                    <PropertyColumn Width="220px" Title="Formula" Property="c => c.Formula"></PropertyColumn>
+                                    <PropertyColumn Width="220px" Title="Quarter Calculated" Property="c => c.calculated"></PropertyColumn>
+                                    <PropertyColumn Width="220px" Title="Weight" Property="c => c.Weight"></PropertyColumn>
+                                    <PropertyColumn Width="90px" Title="Unit" Property="c => c.Unit"></PropertyColumn>
+                                    <PropertyColumn Width="100px" Title="Target" Property="c => c.TargetValue" Format="0.####"></PropertyColumn>
+                                    <Column Title="Actual" Width="100px" TData="HandleActualDto">
+                                        <AntDesign.InputNumber @bind-Value="row.ActualValue" PlaceHolder="Nhập số" Format="0.####" />
+                                    </Column>
+                                </ColumnDefinitions>
+                            </Table>
+                        </div>
                     </TabPane>
 
                     <TabPane Key="2">
@@ -111,9 +126,7 @@
                                 {
                                     // 🔹 Chỉ ẩn breakdown đối với HalfYear khi được tính theo cách trung bình cộng
                                     bool isHalfYear = item.HalfYear.HasValue;
-                                    bool useNewWayForHalfYear = CurrenUser.IsChangeTask && CurrenUser.ChangeTaskMonth.HasValue && isHalfYear &&
-                                                                ((CurrenUser.ChangeTaskMonth.Value == 4 && item.HalfYear.Value == 1) || 
-                                                                 (CurrenUser.ChangeTaskMonth.Value == 7 && item.HalfYear.Value == 2));
+                                    bool useNewWayForHalfYear = isHalfYear && IsUseAverageForHalfYear(item.HalfYear.Value);
                                     bool hideBreakdown = useNewWayForHalfYear && isHalfYear;
 
                                     if (item.Month.HasValue && item.Month == KPIPeriodSubmit.Month)
@@ -177,8 +190,14 @@
                                                 <div style="padding: 16px; background-color: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px; display: flex; align-items: center; gap: 10px;">
                                                     <Icon Type="check-circle" Style="color: #52c41a; font-size: 20px;" />
                                                     <div>
-                                                        <div style="font-weight: 600; font-size: 15px; color: #262626;">Điểm tổng kết Năm: @item.TotalActualScore.ToString("0.####")</div>
-                                                        <div style="color: #8c8c8c; font-size: 13px;">(Được tính theo phương thức trung bình cộng các tháng có điểm KPI thực tế do có tháng được miễn KPI)</div>
+                                                        <div style="font-weight: 600; font-size: 15px; color: #262626;">
+                                                            Điểm tổng kết Năm: @item.TotaleScore.ToString("0.####")
+                                                            @if (item.TotalActualScore > item.TotaleScore)
+                                                            {
+                                                                <span style="font-weight: 400; font-size: 12.5px; color: #8c8c8c;"> (trước cắt trần: @item.TotalActualScore.ToString("0.####"))</span>
+                                                            }
+                                                        </div>
+                                                        <div style="color: #8c8c8c; font-size: 13px;">(Được tính theo phương thức trung bình cộng điểm đã cắt trần của các tháng có KPI thực tế)</div>
                                                     </div>
                                                 </div>
                                             </Panel>
@@ -195,7 +214,11 @@
     }
     @if (!DealineManagement.Any())
     {
-        <h7 class="customH">Currently, there is no KPI available for input, or the previous month's submission is still pending approval. Please try again later!</h7>
+        <Alert Type="@AlertType.Info"
+               ShowIcon="true"
+               Style="margin-top: 12px;"
+               Message="Chưa có kỳ KPI khả dụng"
+               Description="Currently, there is no KPI available for input, or the previous month's submission is still pending approval. Please try again later!" />
     }
 
 </Modal>

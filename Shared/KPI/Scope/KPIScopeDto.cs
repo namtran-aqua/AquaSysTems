@@ -10,6 +10,7 @@ namespace AquaSolution.Shared.KPI.Scope
         public Guid UserId { get; set; }
         public string UserName { get; set; }
         public string UserFullName { get; set; }
+        public string FactoryName { get; set; } = string.Empty;
         public string DepartmentName { get; set; }
         public KPIScopeType ScopeType { get; set; }
         public string ScopeTypeName { get; set; }

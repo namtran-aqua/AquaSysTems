@@ -1,4 +1,4 @@
-﻿using AquaSolution.Shared.CommonDto;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.ITSuport.RequestSuport;
 using System.Net.Http.Json;
@@ -88,7 +88,10 @@ namespace AquaSolution.Client.Common.SendEmailHelper
                     bodyEmail.AppendLine("</ul>");
                     break;
             }
-            bodyEmail.AppendLine("<p><a href='http://server14/ITSM/'>Xem chi tiết tại đây</a></p>");
+            var detailUrl = requestSuportDto.Id != Guid.Empty
+                ? $"http://aev-internal/itsm/request-it-suport?id={requestSuportDto.Id}"
+                : "http://aev-internal/itsm/request-it-suport";
+            bodyEmail.AppendLine($"<p><a href='{detailUrl}'>Xem chi tiết tại đây</a></p>");
             sendEmailDto.Body = bodyEmail;
             return Task.FromResult(sendEmailDto);
         }

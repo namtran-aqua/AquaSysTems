@@ -1,4 +1,4 @@
-﻿using AquaSolution.Data.Data.Entities;
+using AquaSolution.Data.Data.Entities;
 using AquaSolution.Data.KPI.Entities;
 using AquaSolution.Data.Repositories;
 using AquaSolution.Shared.KPI.KPIMonthlyTarget;
@@ -180,6 +180,29 @@ namespace AquaSolution.Server.Services.KPI.KPIUserTask
             return query
                 .ToList();
 
+        }
+
+        public async Task<bool> ReorderUserTasksAsync(ReorderUserTasksDto dto)
+        {
+            if (dto == null || dto.UserId == Guid.Empty || dto.Items == null || !dto.Items.Any())
+                return false;
+
+            var orderMap = dto.Items
+                .GroupBy(x => x.TaskId)
+                .ToDictionary(g => g.Key, g => g.First().Index);
+
+            var activeTasks = await _userTaskRepo.WhereAsync(ut => ut.UserId == dto.UserId && ut.IsActive);
+
+            foreach (var ut in activeTasks)
+            {
+                if (orderMap.TryGetValue(ut.KPITaskId, out var newIndex) && ut.Index != newIndex)
+                {
+                    ut.Index = newIndex;
+                    await _userTaskRepo.UpdateAsync(ut);
+                }
+            }
+
+            return true;
         }
         
     }

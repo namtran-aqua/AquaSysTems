@@ -1,4 +1,4 @@
-@page "/section-management"
+﻿@page "/section-management"
 @using AquaSolution.Client.Modals.Administration.Sections
 @using AntDesign
 @inject ModalService Modal
@@ -32,8 +32,8 @@
         <Icon Type="plus" />Created
     </button>
 </div>
-<div style="width:99%;overflow-x:scroll ;max-height: 70vh; ">
-    <Table TItem="SectionDto"
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="SectionDto"
            Size="TableSize.Small"
            Class="customTable fix-table-header"
            DataSource="_listSection">

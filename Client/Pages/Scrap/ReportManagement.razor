@@ -7,6 +7,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject AuthenticationStateProvider AuthStateProvider
 @inject PermissionService permissionService
+<PageTitle>Scrap Report</PageTitle>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
@@ -290,7 +291,7 @@
         @* ── Bảng Pipeline ── *@
         <div class="section">
             <div class="section-title"><i class="ti ti-list-check"></i> Đơn đang trong luồng duyệt</div>
-            <Table TItem="ApprovalPipelineDto"
+            <Table PageSize="20" TItem="ApprovalPipelineDto"
                    DataSource="@_data.Pipeline"
                    Bordered Size="@TableSize.Small">
                 <ColumnDefinitions Context="row">

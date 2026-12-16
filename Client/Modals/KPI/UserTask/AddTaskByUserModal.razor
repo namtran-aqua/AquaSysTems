@@ -1,4 +1,4 @@
-﻿@using AntDesign
+@using AntDesign
 @using AquaSolution.Shared.KPI.KPIMonthlyTarget
 @using AquaSolution.Shared.UserManagements
 @inject IJSRuntime JS
@@ -93,7 +93,7 @@
             </div>
         }
     </div>
-    <div style="width:100%;overflow-x:scroll ;max-height:65vh; ">
+    <div style="width:100%;overflow-x:auto ;max-height:65vh; ">
         <Tabs @bind-ActiveKey="activeTabKey" Centered>
             <TabPane Key="1">
                 <Table TItem="KPITaskDto"

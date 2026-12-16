@@ -1,22 +1,35 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Menus;
 using AquaSolution.Shared.Permissions;
+using Microsoft.AspNetCore.Components;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Administration
 {
-    public partial class PermissionManagement
+    public partial class PermissionManagement : IDisposable
     {
         #region Declaration
-
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<MenuDto>? _menus = new();
         private CreatedPermissionModal? _createdPermissionModal;
         #endregion
         protected override async Task OnInitializedAsync()
         {
             await LoadData();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.Permissions);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

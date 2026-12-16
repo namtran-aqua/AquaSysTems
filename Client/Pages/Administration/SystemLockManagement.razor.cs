@@ -1,16 +1,20 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration.SystemLock;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.Administration.SystemLock;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Administration
 {
-    public partial class SystemLockManagement
+    public partial class SystemLockManagement : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<SystemLockDto>? _systemLockDto = new();
             private SystemLockModal systemLockModal =new SystemLockModal();
         private UserDto? CurrenUser { get; set; }
@@ -21,7 +25,12 @@ namespace AquaSolution.Client.Pages.Administration
             await LoadDataAsync();
             var currenUserClass = new CurrenUser(Http, AuthStateProvider);
             CurrenUser = await currenUserClass.LoadCurrenUser();
+            _realtimeSub = Realtime.Subscribe(LoadDataAsync, ItsmRealtimeTopics.SystemLock);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadDataAsync()
         {

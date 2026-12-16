@@ -106,9 +106,28 @@ public class UserService : IUserService
             var claims = new List<Claim>
                     {
                         new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                        new Claim(ClaimTypes.Name, user.FullName),
-                        new Claim(ClaimTypes.Email, user.Email ?? "")
+                        new Claim(ClaimTypes.Name, user.FullName ?? user.WorkDayId ?? string.Empty),
+                        new Claim("WorkDayId", user.WorkDayId ?? string.Empty),
+                        new Claim(ClaimTypes.Email, user.Email ?? string.Empty)
                     };
+
+            string factoryName = "REF";
+            if (user.FactoryId.HasValue)
+            {
+                var factory = await _factoryRepo.FirstOrDefaultAsync(f => f.Id == user.FactoryId.Value);
+                if (!string.IsNullOrWhiteSpace(factory?.Name))
+                    factoryName = factory.Name;
+            }
+            claims.Add(new Claim("FactoryName", factoryName));
+
+            string departmentName = string.Empty;
+            if (user.DepartmentId.HasValue)
+            {
+                var department = await _departmentRepo.FirstOrDefaultAsync(d => d.Id == user.DepartmentId.Value);
+                if (!string.IsNullOrWhiteSpace(department?.Name))
+                    departmentName = department.Name;
+            }
+            claims.Add(new Claim("DepartmentName", departmentName));
             
 
             //add Claim
@@ -130,7 +149,7 @@ public class UserService : IUserService
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-            var expires = GetNextMidnightUtc();
+            var expires = GetNext3AmVietnamUtc();
             var token = new JwtSecurityToken(
                 claims: claims,
                 expires: expires,
@@ -148,22 +167,22 @@ public class UserService : IUserService
             throw;
         }
     }
-        /// <summary>
-    /// Tính toán thời điểm hết hạn phiên đăng nhập vào nửa đêm (00:00:00) theo giờ Việt Nam (UTC+7).
-    /// Người dùng đăng nhập 1 lần sẽ dùng được cho cả ngày đến hết ngày hôm đó.
-    /// Nếu đăng nhập sát nửa đêm (trong vòng 60 phút trước 00:00), phiên sẽ duy trì đến nửa đêm hôm sau.
+    /// <summary>
+    /// Tính thời điểm hết hạn phiên đăng nhập vào 03:00:00 sáng theo giờ Việt Nam (UTC+7) kế tiếp.
+    /// Đồng bộ cùng quy tắc với InternalPortal để phiên SSO hai chiều hết hạn cùng lúc.
     /// </summary>
-    private static DateTime GetNextMidnightUtc()
+    private static DateTime GetNext3AmVietnamUtc()
     {
-        var nowVn = DateTime.UtcNow.AddHours(7);
-        var nextMidnightVn = nowVn.Date.AddDays(1);
+        var vnOffset = TimeSpan.FromHours(7);
+        var nowVn = DateTime.UtcNow.Add(vnOffset);
+        var next3AmVn = nowVn.Date.AddHours(3);
 
-        if ((nextMidnightVn - nowVn).TotalMinutes < 60)
+        if (nowVn >= next3AmVn)
         {
-            nextMidnightVn = nextMidnightVn.AddDays(1);
+            next3AmVn = next3AmVn.AddDays(1);
         }
 
-        return nextMidnightVn.AddHours(-7);
+        return DateTime.SpecifyKind(next3AmVn.Subtract(vnOffset), DateTimeKind.Utc);
     }
 public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
     {
@@ -217,6 +236,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
                 FactoryName = factory?.Name,
                 PositionName = position?.Name,
                 IsActive = user.IsActive,
+                HaveKPI = user.HaveKPI,
                 ManagerWorkDay = manager?.WorkDayId,
                 PositionType = position?.Type,
                 IsChangeTask = user.IsChangeTask,
@@ -348,6 +368,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
                             PositionName = position.Name,
                             ManagerName = manager.FullName,
                             IsActive = u.IsActive,
+                            HaveKPI = u.HaveKPI,
                             ManagerWorkDay = manager.WorkDayId,
                             PositionType = position.Type,
                             FlowApproval = u.FlowApproval,
@@ -485,6 +506,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
                 NormalizedEmail = createdUserDto.Email?.ToUpper(),
                 DepartmentId = createdUserDto.DepartmentId,
                 IsActive = true,
+                HaveKPI = createdUserDto.HaveKPI,
                 CreatedTime = DateTime.Now,
                 CreatedBy = createdUserDto.CreatedBy,
                 FactoryId = createdUserDto.FactoryId,
@@ -557,6 +579,7 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
             user.GroupId = updateUserDto.GroupId;
             user.NormalizedEmail = updateUserDto.Email?.ToUpper();
             user.IsActive = updateUserDto.IsActive;
+            user.HaveKPI = updateUserDto.HaveKPI;
             user.UpdateBy = updateUserDto.UpdateBy;
             user.UpdatedTime = updateUserDto.UpdatedTime;
             user.DepartmentId = updateUserDto.DepartmentId;
@@ -758,6 +781,38 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
         return permission_User.ToList();
     }
 
+    public async Task<UserPermissionSummaryDto> GetUserPermissionsAsync(Guid userId)
+    {
+        if (userId == Guid.Empty)
+            return new UserPermissionSummaryDto();
+
+        var userRoles = await _userRoleRepo.WhereAsync(r => r.UserId == userId);
+        var roleIds = userRoles.Select(r => r.RoleId).Distinct().ToList();
+
+        var roles = roleIds.Any()
+            ? await _roleRepo.WhereAsync(x => roleIds.Contains(x.Id))
+            : new List<Role>();
+
+        var roleNames = roles
+            .Where(r => !string.IsNullOrWhiteSpace(r.Name))
+            .Select(r => r.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var permissions = await GetPermissionRole(userId);
+        var permissionStrings = permissions
+            .Select(p => $"{p.PageId}:{p.Action}")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return new UserPermissionSummaryDto
+        {
+            IsAdmin = roleNames.Any(r => string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase)),
+            Roles = roleNames,
+            Permissions = permissionStrings
+        };
+    }
+
     public async Task<bool> SendOtpAsync(ForgotPasswordRequest request)
     {
         var user = await _userRepo.FirstOrDefaultAsync(u => u.WorkDayId == request.WorkDayId && u.IsActive && !u.IsDeleted);
@@ -920,5 +975,16 @@ public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
             await transaction.RollbackAsync();
             throw;
         }
+    }
+
+    public async Task<bool> UpdateHaveKpiAsync(Guid userId, bool haveKpi)
+    {
+        var user = await _userRepo.FirstOrDefaultAsync(x => x.Id == userId && !x.IsDeleted);
+        if (user == null)
+            return false;
+
+        user.HaveKPI = haveKpi;
+        user.UpdatedTime = DateTime.Now;
+        return await _userRepo.UpdateAsync(user);
     }
 }

@@ -11,7 +11,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject AuthenticationStateProvider AuthStateProvider
 @inject PermissionService permissionService
-<PageTitle>Users</PageTitle>
+<PageTitle>KPI User Tasks</PageTitle>
 <div class="mb-3">
     <style>
             .custom-button-type {
@@ -74,7 +74,7 @@
     </div>
 
 </div>
-<div style="width:100%;overflow-x:scroll ;max-height:70vh; ">
+<div class="itsm-table-fill">
     @{
         if (IsLock)
         {
@@ -86,7 +86,7 @@
         }
         else
         {
-            <Table TItem="UserDto"
+            <Table PageSize="20" TItem="UserDto"
                    @ref="tableRef"
                    Loading="Loading"
                    Size="TableSize.Small"
@@ -94,44 +94,11 @@
                    DataSource="userFilter">
                 <ColumnDefinitions Context="row">
          
-                    <Column TData="UserDto" Fixed="ColumnFixPlacement.Left" Width="60px" Context="row">
+                    <Column TData="UserDto" Fixed="ColumnFixPlacement.Left" Width="56px" Context="row">
                         <Template>
-                            <Popover Trigger="new Trigger[] { Trigger.Click }"
-                                     Placement="Placement.BottomLeft">
-
-                                <ChildContent>
-                                    <Avatar Src="@row.Avatar"
-                                            Shape="AvatarShape.Circle"
-                                            Size="AvatarSize.Small"
-                                            Style="cursor:pointer;" />
-                                </ChildContent>
-
-                                <ContentTemplate>
-                                    <div style="display:flex; flex-direction:column; gap:4px; padding:8px; min-width:200px;">
-      
-
-
-                                        @if (CurrenUser.Id == row.Id || CurrenUser.Id == row.ManagerId || CurrenUser.Roles.Any(x => x.Name == "Admin"))
-                                        {
-
-                                            <Button Type="ButtonType.Text"
-                                                    OnClick="@(async () => await EditTask(row))"
-                                                    Style="text-align:left;">
-                                                <Icon Type="edit" /> Task Management
-                                            </Button>
-                                        
-                                            <Button Type="ButtonType.Text" OnClick="@(async () => await ViewTarget(row))" Style="text-align: left;">
-                                                <Icon Type="plus" /> View Target
-                                            </Button>
-
-                                            <Button Type="ButtonType.Text" OnClick="@(async () => await CalculatePeriodYear(row))" Style="text-align: left; color: #1890ff;">
-                                                <Icon Type="calculator" /> Chốt KPI Kỳ & Năm
-                                            </Button>
-                                        }
-                                    </div>
-                                </ContentTemplate>
-
-                            </Popover>
+                            <Avatar Src="@row.Avatar"
+                                    Shape="AvatarShape.Circle"
+                                    Size="AvatarSize.Small" />
                         </Template>
                     </Column>
                     <PropertyColumn Width="250px" Title="Fullname" Property="c => c.FullName"></PropertyColumn>
@@ -140,8 +107,16 @@
                     <PropertyColumn Width="150px" Title="DepartmentName" Property="c => c.DepartmentName" Filters="_departmentFilter"></PropertyColumn>
                     <PropertyColumn Width="90px" Title="Position" Property="c => c.PositionName" Filters="_positionFilter"></PropertyColumn>
                     <PropertyColumn Title="Email" Property="c => c.Email"></PropertyColumn>
-                    <PropertyColumn Sortable Title="IsActive" Property="c => c.IsActive"></PropertyColumn>
-                    <PropertyColumn Sortable Title="HaveKPI" Property="c => c.HaveKPI"></PropertyColumn>
+                    <PropertyColumn Sortable Title="IsActive" Property="c => c.IsActive">
+                        <Template>
+                            <Tag Color="@(row.IsActive ? "green" : "default")">@(row.IsActive ? "Hoạt động" : "Ngưng")</Tag>
+                        </Template>
+                    </PropertyColumn>
+                    <PropertyColumn Sortable Title="HaveKPI" Property="c => c.HaveKPI">
+                        <Template>
+                            <Tag Color="@(row.HaveKPI ? "blue" : "default")">@(row.HaveKPI ? "Có KPI" : "Không")</Tag>
+                        </Template>
+                    </PropertyColumn>
                     <Column Fixed="ColumnFixPlacement.Right" TData="UserDto" Width="50px" Context="row">
                         <Template>
                             <Popover Title="Actions" Trigger="new Trigger[] { Trigger.Click }" Placement="Placement.Bottom">

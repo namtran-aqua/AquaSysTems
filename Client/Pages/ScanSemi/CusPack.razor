@@ -1,4 +1,4 @@
-@page "/cuspack-management"
+﻿@page "/cuspack-management"
 @using AquaSolution.Client.Modals.SemiReport.CusPack
 @using AquaSolution.Shared.SemiReport;
 @using AntDesign
@@ -48,8 +48,8 @@
         </button>
     </div>
 </div>
-<div style="width:100%;overflow-x:scroll ;max-height:70vh; ">
-    <Table TItem="CusPackNoDto"
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="CusPackNoDto"
            Size="TableSize.Small"
            Class="customTable fix-table-header"
            DataSource="_cusPackNo">

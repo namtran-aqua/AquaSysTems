@@ -1,5 +1,7 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Modals.ManageMedicalRooms.ReportInventory;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.ManageMedicalRooms.Inventories;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -7,10 +9,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ManageMedicalRooms.Inventories
 {
-    public partial class Inventory
+    public partial class Inventory : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<InventoryDto> _listInventory = new ();
         private List<InventoryDto> _listInventoryFilter = new ();
         private ReportInventoryModal reportInventoryModal;
@@ -20,7 +24,17 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.Inventories
         protected override async Task OnInitializedAsync()
         {
             await LoadDataAsync();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadDataAsync();
+                if (!string.IsNullOrWhiteSpace(ProductName))
+                    await Search();
+            }, ItsmRealtimeTopics.Inventory);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadDataAsync()
         {

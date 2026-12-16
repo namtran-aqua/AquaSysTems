@@ -1,341 +1,1620 @@
 @page "/"
+@using AntDesign
 @using AquaSolution.Shared.Menus
+@using AquaSolution.Shared.Pages
 @using AquaSolution.Shared.UserManagements
+@using Blazored.LocalStorage
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.WebAssembly.Hosting
 @using Microsoft.AspNetCore.Components.Authorization
 @using System.Security.Claims
 @inject NavigationManager NavigationManager
 @inject IWebAssemblyHostEnvironment webHostEnvironment
+@inject ILocalStorageService LocalStorage
 @attribute [Authorize]
-<PageTitle>Home</PageTitle>
+
+<PageTitle>Trang chủ - AQUA ITSM</PageTitle>
 
 <style>
-    @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
-    .dashboard-home {
-        font-family: 'Inter', 'Segoe UI', sans-serif;
-        padding: 24px;
-        background: #f0f2f5;
-        height: calc(100vh - 60px);
-        overflow-y: auto;
+    .home-workspace {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 4px 2px 18px;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #0f172a;
     }
 
-    .welcome-banner {
-        background: linear-gradient(135deg, #0052D4 0%, #4364F7 40%, #00A5A8 100%);
-        border-radius: 16px;
-        padding: 36px 40px;
-        color: white;
+    /* ── ROW 1: Bento Hero + Workspace Snapshot ── */
+    .home-bento-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+        gap: 16px;
+        align-items: stretch;
+    }
+
+    .home-hero-card {
         position: relative;
         overflow: hidden;
-        margin-bottom: 24px;
-        box-shadow: 0 8px 32px rgba(0, 82, 212, 0.25);
+        border-radius: 16px;
+        padding: 24px 28px;
+        background: linear-gradient(135deg, #0353a4 0%, #0078d4 52%, #0ea5e9 100%);
+        color: #ffffff;
+        box-shadow: 0 10px 28px rgba(0, 120, 212, 0.22);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
     }
 
-    .welcome-banner::before {
+    .home-hero-card::before {
         content: '';
         position: absolute;
-        top: -50%; right: -20%;
-        width: 500px; height: 500px;
-        background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+        inset: 0;
+        background-image:
+            radial-gradient(circle at 92% 18%, rgba(255, 255, 255, 0.16) 0%, transparent 42%),
+            radial-gradient(circle at 75% 95%, rgba(14, 165, 233, 0.28) 0%, transparent 48%),
+            linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        background-size: auto, auto, 28px 28px, 28px 28px;
+        pointer-events: none;
+    }
+
+    .home-hero-inner {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .home-hero-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .home-hero-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #ffffff;
+        letter-spacing: 0.02em;
+    }
+
+    .home-hero-date {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.9);
+    }
+
+    .home-hero-heading {
+        margin: 0 0 6px 0;
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+        color: #ffffff !important;
+    }
+
+    .home-hero-subtitle {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.88);
+        line-height: 1.5;
+    }
+
+    /* Search Command Bar embedded inside Hero */
+    .home-search-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .home-search-box {
+        flex: 1 1 280px;
+        max-width: 540px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        background: #ffffff;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        box-shadow: 0 4px 14px rgba(3, 55, 112, 0.18);
+        height: 40px;
+        padding: 0 12px;
+        gap: 8px;
+        transition: box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .home-search-box:focus-within {
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35), 0 6px 18px rgba(3, 55, 112, 0.22);
+        border-color: #ffffff;
+    }
+
+    .home-search-icon {
+        color: #64748b;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .home-search-input {
+        flex: 1;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 13.5px;
+        color: #0f172a;
+        line-height: 1.4;
+    }
+
+    .home-search-input::placeholder {
+        color: #94a3b8;
+    }
+
+    .home-search-clear {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .home-search-clear:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .home-search-clear:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 1px;
+    }
+
+    /* Profile & Workspace Snapshot Card */
+    .home-profile-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 20px 22px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+    }
+
+    .home-profile-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .home-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+        color: #0369a1;
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border: 1px solid #bae6fd;
+    }
+
+    .home-profile-title {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .home-profile-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+    }
+
+    .home-profile-sub {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 3px;
+        flex-wrap: wrap;
+    }
+
+    .home-role-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        background: #eff6ff;
+        color: #0078d4;
+        border: 1px solid #bfdbfe;
+    }
+
+    .home-status-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #15803d;
+    }
+
+    .home-status-dot {
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
+        background: #16a34a;
+        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
     }
 
-    .welcome-banner::after {
-        content: '';
-        position: absolute;
-        bottom: -30%; left: 50%;
-        width: 300px; height: 300px;
-        background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
-        border-radius: 50%;
+    .home-meta-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 0;
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
     }
 
-    .welcome-content {
-        position: relative; z-index: 1;
-        display: flex; justify-content: space-between; align-items: center;
+    .home-meta-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12.5px;
     }
 
-    .welcome-text h1 { font-size: 28px; font-weight: 700; margin: 0 0 8px 0; letter-spacing: -0.5px; }
-    .welcome-text p  { font-size: 15px; opacity: 0.85; margin: 0; font-weight: 300; }
-    .welcome-icon    { font-size: 64px; opacity: 0.3; }
-
-    .welcome-date {
-        margin-top: 16px; display: flex; align-items: center;
-        gap: 8px; font-size: 13px; opacity: 0.75;
+    .home-meta-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #64748b;
+        white-space: nowrap;
     }
 
-    .section-title {
-        font-size: 18px; font-weight: 600; color: #1a1a2e;
-        margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+    .home-meta-value {
+        font-weight: 600;
+        color: #0f172a;
+        text-align: right;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    .quick-actions-grid {
+    .home-stats-mini {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-        gap: 16px; margin-bottom: 24px; align-items: start;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
     }
 
-    .action-card {
-        background: white; border-radius: 12px; padding: 20px;
-        display: flex; align-items: center; gap: 16px;
-        cursor: pointer; transition: all 0.3s ease;
-        border: 1px solid #f0f0f0; text-decoration: none; color: inherit;
-        width: 100%; box-sizing: border-box;
+    .home-stat-chip {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
     }
 
-    .action-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-        border-color: transparent;
+    .home-stat-label {
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 500;
     }
 
-    .action-icon {
-        width: 48px; height: 48px; border-radius: 12px;
-        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .action-icon svg    { width: 24px; height: 24px; }
-    .action-icon.blue   { background: rgba(67,100,247,0.1);  color: #4364F7; }
-    .action-icon.green  { background: rgba(16,185,129,0.1);  color: #10B981; }
-    .action-icon.orange { background: rgba(245,158,11,0.1);  color: #F59E0B; }
-    .action-icon.purple { background: rgba(139,92,246,0.1);  color: #8B5CF6; }
-    .action-icon.teal   { background: rgba(0,165,168,0.1);   color: #00A5A8; }
-    .action-icon.pink   { background: rgba(236,72,153,0.1);  color: #EC4899; }
-
-    .action-info { min-width: 0; }
-    .action-info h3 { margin: 0 0 4px 0; font-size: 15px; font-weight: 600; color: #1a1a2e; white-space: normal; line-height: 1.3; }
-    .action-info p  { margin: 0; font-size: 12px; color: #8c8c8c; white-space: normal; line-height: 1.4; }
-
-    .info-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-
-    .info-card { background: white; border-radius: 12px; padding: 24px; border: 1px solid #f0f0f0; }
-
-    .info-card-title {
-        font-size: 16px; font-weight: 600; color: #1a1a2e;
-        margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f5f5f5;
-        display: flex; align-items: center; gap: 8px;
+    .home-stat-num {
+        font-size: 16px;
+        font-weight: 700;
+        color: #0078d4;
+        font-variant-numeric: tabular-nums;
     }
 
-    .system-info-list { list-style: none; padding: 0; margin: 0; }
-    .system-info-list li {
-        display: flex; align-items: center; gap: 12px;
-        padding: 10px 0; border-bottom: 1px solid #fafafa; font-size: 14px; color: #555;
-    }
-    .system-info-list li:last-child { border-bottom: none; }
-
-    .info-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .info-dot.active { background: #10B981; }
-    .info-dot.info   { background: #4364F7; }
-    .info-dot.warn   { background: #F59E0B; }
-
-    .info-label { color: #8c8c8c; min-width: 120px; }
-    .info-value { font-weight: 500; color: #1a1a2e; }
-
-    .tips-list { list-style: none; padding: 0; margin: 0; }
-    .tips-list li {
-        padding: 12px 16px; background: #f8f9fb; border-radius: 8px;
-        margin-bottom: 8px; font-size: 13px; color: #555;
-        display: flex; align-items: flex-start; gap: 10px; line-height: 1.5;
-    }
-    .tips-list li:last-child { margin-bottom: 0; }
-    .tip-icon { flex-shrink: 0; font-size: 16px; }
-
-    .dashboard-footer { text-align: center; margin-top: 32px; padding: 16px; font-size: 12px; color: #c0c0c0; }
-
-    /* ===== ANIMATIONS ===== */
-    .fade-in { opacity: 0; animation: fadeIn 0.5s ease-out forwards; }
-    .fade-in-banner     { animation-delay: 0s; }
-    .fade-in-section    { animation-delay: 0.15s; }
-    .fade-in-info-left  { animation-delay: 0.25s; }
-    .fade-in-info-right { animation-delay: 0.35s; }
-    .fade-in-footer     { animation-delay: 0.45s; }
-
-    @@keyframes fadeIn {
-        from { opacity: 0; transform: translateY(16px); }
-        to   { opacity: 1; transform: translateY(0); }
+    /* ── ROW 2: Filter Pills & Module Directory ── */
+    .home-directory-section {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
     }
 
-    @@media (max-width: 768px) {
-        .dashboard-home  { padding: 16px; }
-        .welcome-banner  { padding: 24px; }
-        .welcome-text h1 { font-size: 22px; }
-        .welcome-icon    { display: none; }
-        .quick-actions-grid { grid-template-columns: 1fr 1fr; }
-        .info-row        { grid-template-columns: 1fr; }
+    .home-directory-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .home-directory-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .home-directory-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: #e0f2fe;
+        color: #0284c7;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+    }
+
+    .home-directory-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .home-directory-count {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #64748b;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 4px 12px;
+    }
+
+    .home-module-pills {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .home-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #475569;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .home-pill-btn:hover {
+        border-color: #93c5fd;
+        color: #0078d4;
+        background: #f8fafc;
+    }
+
+    .home-pill-btn.active {
+        background: #0078d4;
+        border-color: #0078d4;
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(0, 120, 212, 0.22);
+    }
+
+    .home-pill-btn:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 2px;
+    }
+
+    .home-pill-count {
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #f1f5f9;
+        color: #334155;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .home-pill-btn.active .home-pill-count {
+        background: rgba(255, 255, 255, 0.24);
+        color: #ffffff;
+    }
+
+    /* Frequent / Grouped Bento Cards */
+    .home-module-groups {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .home-module-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .home-module-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #f1f5f9;
+        flex-wrap: wrap;
+    }
+
+    .home-module-card-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .home-module-badge-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .home-module-card-title {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .home-module-card-sub {
+        margin: 1px 0 0;
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .home-module-card-count {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #64748b;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 2px 8px;
+        white-space: nowrap;
+    }
+
+    .home-show-all-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 8px;
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        color: #0078d4;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .home-show-all-btn:hover {
+        background: #0078d4;
+        color: #ffffff;
+        border-color: #0078d4;
+    }
+
+    .home-show-all-btn:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 2px;
+    }
+
+    .home-page-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .home-frequent-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    /* Portal 4-column overview cards (for "Tất cả" mode) */
+    .home-portal-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .home-portal-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .home-portal-card:hover {
+        border-color: #bae6fd;
+        box-shadow: 0 6px 16px rgba(2, 132, 199, 0.08);
+    }
+
+    .home-portal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .home-portal-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .home-portal-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+
+    .home-portal-title {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .home-portal-more {
+        border: none;
+        background: transparent;
+        padding: 2px 4px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .home-portal-more:hover {
+        color: #0078d4;
+        background: #eff6ff;
+    }
+
+    .home-portal-more:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 1px;
+    }
+
+    .home-portal-links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 12px;
+    }
+
+    .home-portal-link {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #334155;
+        text-decoration: none;
+        padding: 3px 4px;
+        border-radius: 6px;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .home-portal-link:hover {
+        color: #0078d4;
+        background: #f8fafc;
+        text-decoration: none;
+    }
+
+    .home-portal-link:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 1px;
+    }
+
+    .home-portal-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #93c5fd;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease;
+    }
+
+    .home-portal-link:hover .home-portal-dot {
+        background: #0078d4;
+    }
+
+    .home-portal-link-text {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Tile wrapper containing link + pin button cleanly without nesting */
+    .home-page-tile {
+        position: relative;
+        display: flex;
+        align-items: center;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        min-width: 0;
+    }
+
+    .home-page-tile:hover {
+        background: #f8fafc;
+        border-color: #7dd3fc;
+        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.09);
+    }
+
+    .home-page-tile.pinned {
+        border-color: #fde68a;
+        background: #fffdf5;
+    }
+
+    .home-page-tile.pinned:hover {
+        border-color: #fbbf24;
+        background: #fffbeb;
+        box-shadow: 0 4px 12px rgba(217, 119, 6, 0.09);
+    }
+
+    .home-page-tile-link {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 6px 11px 12px;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .home-page-tile-link:hover {
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .home-page-tile-link:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: -2px;
+        border-radius: 9px;
+    }
+
+    .home-tile-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+
+    .home-tile-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .home-tile-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .home-page-tile:hover .home-tile-name {
+        color: #0078d4;
+    }
+
+    .home-tile-meta {
+        font-size: 11.5px;
+        color: #64748b;
+        line-height: 1.35;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .home-tile-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding-right: 8px;
+        flex-shrink: 0;
+    }
+
+    .home-pin-btn {
+        width: 26px;
+        height: 26px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #cbd5e1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        cursor: pointer;
+        opacity: 0.55;
+        transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .home-page-tile:hover .home-pin-btn,
+    .home-pin-btn:focus-visible,
+    .home-pin-btn.pinned {
+        opacity: 1;
+    }
+
+    .home-pin-btn:hover {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .home-pin-btn.pinned {
+        color: #f59e0b;
+    }
+
+    .home-pin-btn:focus-visible {
+        outline: 2px solid #0078d4;
+        outline-offset: 1px;
+    }
+
+    .home-tile-arrow {
+        color: #94a3b8;
+        font-size: 11px;
+        display: inline-flex;
+        align-items: center;
+        padding-right: 2px;
+        transition: transform 0.16s ease, color 0.16s ease;
+    }
+
+    .home-page-tile:hover .home-tile-arrow {
+        color: #0078d4;
+        transform: translateX(2px);
+    }
+
+    /* Module Color Tokens (harmonized with AQUA Blue) */
+    .tone-sky     { background: #e0f2fe; color: #0284c7; }
+    .tone-indigo  { background: #e0e7ff; color: #4338ca; }
+    .tone-emerald { background: #dcfce7; color: #15803d; }
+    .tone-rose    { background: #ffe4e6; color: #be123c; }
+    .tone-amber   { background: #fef3c7; color: #b45309; }
+    .tone-cyan    { background: #cffafe; color: #0e7490; }
+    .tone-violet  { background: #f3e8ff; color: #7e22ce; }
+    .tone-slate   { background: #f1f5f9; color: #334155; }
+
+    /* Loading & Empty States */
+    .home-skeleton-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+        gap: 12px;
+    }
+
+    .home-skeleton-card {
+        height: 62px;
+        border-radius: 12px;
+        background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+        background-size: 200% 100%;
+        animation: homeShimmer 1.4s infinite linear;
+    }
+
+    .home-empty-state {
+        background: #ffffff;
+        border: 1px dashed #cbd5e1;
+        border-radius: 14px;
+        padding: 36px 20px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .home-empty-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #f1f5f9;
+        color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .home-empty-title {
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .home-empty-desc {
+        margin: 0;
+        font-size: 13px;
+        color: #64748b;
+    }
+
+    /* ── ROW 3: Compact Guide Strip ── */
+    .home-tips-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .home-tip-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+    }
+
+    .home-tip-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .home-tip-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 2px;
+    }
+
+    .home-tip-text {
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.45;
+    }
+
+    .home-footer {
+        text-align: center;
+        padding: 4px 0 2px;
+        font-size: 12px;
+        color: #94a3b8;
+    }
+
+    @@keyframes homeShimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    @@media (max-width: 1280px) {
+        .home-portal-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 1100px) {
+        .home-bento-top {
+            grid-template-columns: 1fr;
+        }
+        .home-page-grid,
+        .home-frequent-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .home-tips-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 960px) {
+        .home-portal-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .home-hero-card {
+            padding: 20px;
+        }
+        .home-hero-heading {
+            font-size: 21px;
+        }
+        .home-page-grid,
+        .home-frequent-grid,
+        .home-portal-grid {
+            grid-template-columns: 1fr;
+        }
+        .home-tips-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .home-search-box,
+        .home-search-clear,
+        .home-pill-btn,
+        .home-show-all-btn,
+        .home-portal-card,
+        .home-portal-more,
+        .home-portal-link,
+        .home-portal-dot,
+        .home-page-tile,
+        .home-pin-btn,
+        .home-tile-arrow {
+            transition: none !important;
+        }
+        .home-page-tile:hover .home-tile-arrow {
+            transform: none !important;
+        }
+        .home-skeleton-card {
+            animation: none !important;
+        }
     }
 </style>
 
-<div class="dashboard-home">
+<div class="home-workspace">
 
-    @* ===== WELCOME BANNER ===== *@
-    <div class="welcome-banner fade-in fade-in-banner">
-        <div class="welcome-content">
-            <div class="welcome-text">
-                <h1>@greeting, @displayName 👋</h1>
-                <p>Chào mừng bạn quay lại hệ thống quản lý AQUA Smart Home</p>
-                <div class="welcome-date">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                        <line x1="16" y1="2" x2="16" y2="6"/>
-                        <line x1="8"  y1="2" x2="8"  y2="6"/>
-                        <line x1="3"  y1="10" x2="21" y2="10"/>
-                    </svg>
-                    @DateTime.Now.ToString("dddd, dd MMMM yyyy")
+    @* ── ROW 1: HERO COMMAND CARD + PROFILE SNAPSHOT ── *@
+    <section class="home-bento-top" aria-label="Tổng quan phiên làm việc">
+        <div class="home-hero-card">
+            <div class="home-hero-inner">
+                <div class="home-hero-meta">
+                    <span class="home-hero-pill">
+                        <span aria-hidden="true"><Icon Type="thunderbolt" /></span>
+                        <span>AQUA ITSM v2.0</span>
+                    </span>
+                    <span class="home-hero-date">
+                        <span aria-hidden="true"><Icon Type="calendar" /></span>
+                        <span>@FormatVietnameseDate(DateTime.Now)</span>
+                    </span>
+                </div>
+
+                <div>
+                    <h1 class="home-hero-heading">@greeting, @displayName</h1>
+                    <p class="home-hero-subtitle">Hệ thống quản lý nội bộ &amp; vận hành AQUA Smart Home</p>
+                </div>
+
+                <div class="home-search-row">
+                    <div class="home-search-box">
+                        <span class="home-search-icon" aria-hidden="true">
+                            <Icon Type="search" />
+                        </span>
+                        <input type="text"
+                               class="home-search-input"
+                               placeholder="Tìm nhanh chức năng hoặc phân hệ (VD: KPI, IT Support, Scrap...)"
+                               aria-label="Tìm nhanh chức năng hoặc phân hệ"
+                               @bind="searchKeyword"
+                               @bind:event="oninput" />
+                        @if (!string.IsNullOrWhiteSpace(searchKeyword))
+                        {
+                            <button type="button"
+                                    class="home-search-clear"
+                                    aria-label="Xóa từ khóa tìm kiếm"
+                                    @onclick="ClearSearch">
+                                <span aria-hidden="true"><Icon Type="close" /></span>
+                            </button>
+                        }
+                    </div>
                 </div>
             </div>
-            <div class="welcome-icon">
-                <svg width="80" height="80" viewBox="0 0 24 24" fill="none"
-                     stroke="rgba(255,255,255,0.25)" stroke-width="1.5">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                    <polyline points="9 22 9 12 15 12 15 22"/>
-                </svg>
-            </div>
         </div>
-    </div>
 
-    @* ===== QUICK ACTIONS ===== *@
-    <div class="section-title fade-in fade-in-section">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1a2e" stroke-width="2">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-        </svg>
-        Truy cập nhanh
-    </div>
-
-    <div class="quick-actions-grid">
-        @{
-            int cardIndex = 0;
-        }
-        @if (menu is not null)
-        {
-            @foreach (var item in menu)
-            {
-                @foreach (var pageItem in item.Pages.OrderBy(x => x.Order))
-                {
-                    var delay = 0.2 + cardIndex * 0.08;
-                    cardIndex++;
-
-                    <a class="action-card fade-in"
-                       style="animation-delay: @(delay.ToString("F2", System.Globalization.CultureInfo.InvariantCulture))s"
-                       href="@GetLink(pageItem.Url)">
-                        <div class="action-icon blue">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                            </svg>
-                        </div>
-                        <div class="action-info">
-                            <h3>@pageItem.Name</h3>
-                        </div>
-                    </a>
-                }
-            }
-        }
-    </div>
-
-    @* ===== INFO ROW ===== *@
-    <div class="info-row">
-        <div class="info-card fade-in fade-in-info-left">
-            <div class="info-card-title">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4364F7" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="12" y1="16" x2="12" y2="12"/>
-                    <line x1="12" y1="8"  x2="12.01" y2="8"/>
-                </svg>
-                Thông tin hệ thống
+        <aside class="home-profile-card" aria-label="Thông tin tài khoản">
+            <div class="home-profile-header">
+                <div class="home-avatar" aria-hidden="true">@GetInitials(userDto?.FullName ?? displayName)</div>
+                <div class="home-profile-title">
+                    @{
+                        var userEmail = !string.IsNullOrWhiteSpace(userDto?.Email) ? userDto.Email : CurrentUser?.Email;
+                    }
+                    <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; min-width: 0;">
+                        <div class="home-profile-name" style="flex-shrink: 0;">@(string.IsNullOrWhiteSpace(userDto?.FullName) ? displayName : userDto.FullName)</div>
+                        @if (!string.IsNullOrWhiteSpace(userEmail))
+                        {
+                            <span style="font-size: 11.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;" title="@userEmail">@userEmail</span>
+                        }
+                    </div>
+                    <div class="home-profile-sub">
+                        <span class="home-status-live">
+                            <span class="home-status-dot" aria-hidden="true"></span>
+                            <span>Hoạt động</span>
+                        </span>
+                    </div>
+                </div>
             </div>
-            <ul class="system-info-list">
-                <li>
-                    <span class="info-dot active"></span>
-                    <span class="info-label">Trạng thái:</span>
-                    <span class="info-value" style="color:#10B981;">● Hoạt động</span>
-                </li>
-                <li>
-                    <span class="info-dot info"></span>
-                    <span class="info-label">Phiên bản:</span>
-                    <span class="info-value">AQUA ITSM v2.0</span>
-                </li>
-                @if (userDto is not null)
+
+            <div class="home-meta-list">
+                <div class="home-meta-item">
+                    <span class="home-meta-label">
+                        <span aria-hidden="true"><Icon Type="bank" /></span>
+                        <span>Nhà máy</span>
+                    </span>
+                    <span class="home-meta-value">@(string.IsNullOrWhiteSpace(userDto?.FactoryName) ? "—" : userDto.FactoryName)</span>
+                </div>
+                <div class="home-meta-item">
+                    <span class="home-meta-label">
+                        <span aria-hidden="true"><Icon Type="apartment" /></span>
+                        <span>Phòng ban</span>
+                    </span>
+                    <span class="home-meta-value">@(string.IsNullOrWhiteSpace(userDto?.DepartmentName) ? "—" : userDto.DepartmentName)</span>
+                </div>
+                <div class="home-meta-item">
+                    <span class="home-meta-label">
+                        <span aria-hidden="true"><Icon Type="idcard" /></span>
+                        <span>Chức vụ / Mã NV</span>
+                    </span>
+                    <span class="home-meta-value">@GetPositionAndCode()</span>
+                </div>
+            </div>
+
+            <div class="home-stats-mini">
+                <div class="home-stat-chip">
+                    <span class="home-stat-label">Phân hệ</span>
+                    <span class="home-stat-num">@VisibleMenus.Count</span>
+                </div>
+                <div class="home-stat-chip">
+                    <span class="home-stat-label">Chức năng</span>
+                    <span class="home-stat-num">@TotalPagesCount</span>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    @* ── ROW 2: FREQUENT PAGES / MODULE DIRECTORY ── *@
+    <section class="home-directory-section" aria-label="Danh mục chức năng hệ thống">
+        <div class="home-directory-header">
+            <div class="home-directory-title-wrap">
+                <span class="home-directory-icon" aria-hidden="true">
+                    <Icon Type="@(IsSearchActive ? "search" : (viewMode == "FREQUENT" ? "star" : "appstore"))" />
+                </span>
+                <h2 class="home-directory-title">
+                    @if (IsSearchActive)
+                    {
+                        <span>Kết quả tìm kiếm</span>
+                    }
+                    else if (viewMode == "FREQUENT")
+                    {
+                        <span>Truy cập nhanh</span>
+                    }
+                    else
+                    {
+                        <span>Danh mục chức năng</span>
+                    }
+                </h2>
+            </div>
+
+            <span class="home-directory-count">
+                @if (IsSearchActive)
                 {
-                    <li>
-                        <span class="info-dot info"></span>
-                        <span class="info-label">Người dùng:</span>
-                        <span class="info-value">@userDto.FullName</span>
-                    </li>
-                    <li>
-                        <span class="info-dot warn"></span>
-                        <span class="info-label">Nhà máy:</span>
-                        <span class="info-value">@userDto.FactoryName</span>
-                    </li>
-                    <li>
-                        <span class="info-dot warn"></span>
-                        <span class="info-label">Phòng ban:</span>
-                        <span class="info-value">@userDto.DepartmentName</span>
-                    </li>
+                    <span>Tìm thấy @FilteredPagesCount / @TotalPagesCount chức năng</span>
+                }
+                else if (viewMode == "FREQUENT")
+                {
+                    <span>@FrequentPages.Count trang hay dùng · Tổng @TotalPagesCount trang</span>
                 }
                 else
                 {
-                    <li>
-                        <span class="info-dot info"></span>
-                        <span class="info-label" style="color:#c0c0c0;">Đang tải...</span>
-                    </li>
+                    <span>Hiển thị @FilteredPagesCount / @TotalPagesCount chức năng</span>
                 }
-            </ul>
+            </span>
         </div>
 
-        <div class="info-card fade-in fade-in-info-right">
-            <div class="info-card-title">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"/>
-                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                    <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-                Mẹo sử dụng
+        @if (!isLoading && VisibleMenus.Any())
+        {
+            <div class="home-module-pills" role="group" aria-label="Chế độ hiển thị và lọc phân hệ">
+                <button type="button"
+                        class="home-pill-btn @(!IsSearchActive && viewMode == "FREQUENT" ? "active" : "")"
+                        aria-pressed="@(!IsSearchActive && viewMode == "FREQUENT")"
+                        @onclick="SelectFrequent">
+                    <span aria-hidden="true"><Icon Type="star" /></span>
+                    <span>Hay dùng</span>
+                    <span class="home-pill-count">@FrequentPages.Count</span>
+                </button>
+
+                <button type="button"
+                        class="home-pill-btn @(!IsSearchActive && viewMode == "ALL" ? "active" : "")"
+                        aria-pressed="@(!IsSearchActive && viewMode == "ALL")"
+                        @onclick="SelectAll">
+                    <span aria-hidden="true"><Icon Type="appstore" /></span>
+                    <span>Tất cả</span>
+                    <span class="home-pill-count">@TotalPagesCount</span>
+                </button>
+
+                @foreach (var m in VisibleMenus)
+                {
+                    var isActive = !IsSearchActive && viewMode == "MODULE" && selectedMenuId == m.Id;
+                    <button type="button"
+                            class="home-pill-btn @(isActive ? "active" : "")"
+                            aria-pressed="@isActive"
+                            @onclick="() => SelectMenu(m.Id)">
+                        <span aria-hidden="true"><Icon Type="@GetMenuIcon(m)" /></span>
+                        <span>@m.Name</span>
+                        <span class="home-pill-count">@(m.Pages?.Count ?? 0)</span>
+                    </button>
+                }
             </div>
-            <ul class="tips-list">
-                <li><span class="tip-icon">💡</span>Sử dụng menu bên trái để điều hướng giữa các module trong hệ thống.</li>
-                <li><span class="tip-icon">🔍</span>Bạn có thể tạo yêu cầu IT Support bất cứ lúc nào qua mục "IT Support".</li>
-                <li><span class="tip-icon">📊</span>Theo dõi KPI và báo cáo để nắm bắt hiệu suất công việc.</li>
-                <li><span class="tip-icon">✅</span>Sử dụng To Do List để quản lý công việc hàng ngày hiệu quả.</li>
-            </ul>
-        </div>
-    </div>
+        }
 
-    <div class="dashboard-footer fade-in fade-in-footer">
-        © 2026 AQUA Vietnam. All rights reserved. | AQUA Smart Home Management System
-    </div>
+        @if (isLoading)
+        {
+            <div class="home-skeleton-grid" aria-label="Đang tải danh mục chức năng">
+                @for (int i = 0; i < 8; i++)
+                {
+                    <div class="home-skeleton-card"></div>
+                }
+            </div>
+        }
+        else if (!IsSearchActive && viewMode == "FREQUENT")
+        {
+            @if (!FrequentPages.Any())
+            {
+                <div class="home-empty-state">
+                    <div class="home-empty-icon" aria-hidden="true">
+                        <Icon Type="appstore" />
+                    </div>
+                    <h3 class="home-empty-title">Chưa có chức năng nào khả dụng</h3>
+                    <p class="home-empty-desc">Vui lòng liên hệ quản trị viên để được cấp quyền truy cập các phân hệ.</p>
+                </div>
+            }
+            else
+            {
+                <div class="home-module-card">
+                    <div class="home-module-card-header">
+                        <div class="home-module-card-title-wrap">
+                            <span class="home-module-badge-icon tone-amber" aria-hidden="true">
+                                <Icon Type="star" Theme="IconThemeType.Fill" />
+                            </span>
+                            <div>
+                                <h3 class="home-module-card-title">Trang hay dùng</h3>
+                                <p class="home-module-card-sub">Tự động xếp hạng theo tần suất sử dụng hoặc các trang bạn đã ghim (★)</p>
+                            </div>
+                        </div>
+
+                        <button type="button" class="home-show-all-btn" @onclick="SelectAll">
+                            <span>Xem tất cả (@TotalPagesCount)</span>
+                            <span aria-hidden="true"><Icon Type="right" /></span>
+                        </button>
+                    </div>
+
+                    <div class="home-frequent-grid">
+                        @foreach (var item in FrequentPages)
+                        {
+                            var toneClass = GetModuleTone(item.Menu.Name, item.ToneIndex);
+                            var pageIcon = GetPageIcon(item.Page, item.Menu);
+                            var isPinned = IsPinned(item.Page.Url);
+                            var visits = GetVisitCount(item.Page.Url);
+                            var subText = !string.IsNullOrWhiteSpace(item.Page.DesCription)
+                                ? item.Page.DesCription
+                                : (visits > 0 ? $"{item.Menu.Name} · {visits} lượt mở" : item.Menu.Name);
+
+                            <div class="home-page-tile @(isPinned ? "pinned" : "")">
+                                <a class="home-page-tile-link" href="@GetLink(item.Page.Url)">
+                                    <span class="home-tile-icon @toneClass" aria-hidden="true">
+                                        <Icon Type="@pageIcon" />
+                                    </span>
+                                    <span class="home-tile-info">
+                                        <span class="home-tile-name" title="@item.Page.Name">@item.Page.Name</span>
+                                        <span class="home-tile-meta" title="@subText">@subText</span>
+                                    </span>
+                                </a>
+                                <div class="home-tile-actions">
+                                    <button type="button"
+                                            class="home-pin-btn @(isPinned ? "pinned" : "")"
+                                            title="@(isPinned ? "Bỏ ghim khỏi Hay dùng" : "Ghim lên Hay dùng")"
+                                            aria-label="@(isPinned ? $"Bỏ ghim {item.Page.Name}" : $"Ghim {item.Page.Name}")"
+                                            aria-pressed="@isPinned"
+                                            @onclick="() => TogglePinAsync(item.Page.Url)">
+                                        <span aria-hidden="true">
+                                            <Icon Type="star" Theme="@(isPinned ? IconThemeType.Fill : IconThemeType.Outline)" />
+                                        </span>
+                                    </button>
+                                    <span class="home-tile-arrow" aria-hidden="true">
+                                        <Icon Type="right" />
+                                    </span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else if (!IsSearchActive && viewMode == "ALL")
+        {
+            <div class="home-portal-grid">
+                @for (int mIdx = 0; mIdx < VisibleMenus.Count; mIdx++)
+                {
+                    var m = VisibleMenus[mIdx];
+                    var toneClass = GetModuleTone(m.Name, mIdx);
+                    var menuIcon = GetMenuIcon(m);
+                    var topPages = GetTopPagesForPortal(m, 4);
+
+                    <div class="home-portal-card">
+                        <div class="home-portal-header">
+                            <div class="home-portal-title-wrap">
+                                <span class="home-portal-icon @toneClass" aria-hidden="true">
+                                    <Icon Type="@menuIcon" />
+                                </span>
+                                <h3 class="home-portal-title" title="@m.Name">@m.Name</h3>
+                            </div>
+                            <button type="button"
+                                    class="home-portal-more"
+                                    title="Xem toàn bộ @m.Name"
+                                    @onclick="() => SelectMenu(m.Id)">
+                                <span>Xem thêm</span>
+                                <span aria-hidden="true"><Icon Type="right" /></span>
+                            </button>
+                        </div>
+
+                        <div class="home-portal-links">
+                            @foreach (var pageItem in topPages)
+                            {
+                                <a class="home-portal-link" href="@GetLink(pageItem.Url)" title="@pageItem.Name">
+                                    <span class="home-portal-dot" aria-hidden="true"></span>
+                                    <span class="home-portal-link-text">@pageItem.Name</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else if (!FilteredMenuGroups.Any())
+        {
+            <div class="home-empty-state">
+                <div class="home-empty-icon" aria-hidden="true">
+                    <Icon Type="search" />
+                </div>
+                <h3 class="home-empty-title">Không tìm thấy chức năng phù hợp</h3>
+                <p class="home-empty-desc">Thử từ khóa khác hoặc đặt lại bộ lọc để quay về trang hay dùng.</p>
+                <Button Type="ButtonType.Primary" Icon="reload" OnClick="ResetFilters">
+                    Quay về trang hay dùng
+                </Button>
+            </div>
+        }
+        else
+        {
+            <div class="home-module-groups">
+                @for (int groupIdx = 0; groupIdx < FilteredMenuGroups.Count; groupIdx++)
+                {
+                    var group = FilteredMenuGroups[groupIdx];
+                    var toneClass = GetModuleTone(group.Menu.Name, groupIdx);
+                    var menuIcon = GetMenuIcon(group.Menu);
+
+                    <div class="home-module-card">
+                        <div class="home-module-card-header">
+                            <div class="home-module-card-title-wrap">
+                                <span class="home-module-badge-icon @toneClass" aria-hidden="true">
+                                    <Icon Type="@menuIcon" />
+                                </span>
+                                <h3 class="home-module-card-title">@group.Menu.Name</h3>
+                            </div>
+                            <span class="home-module-card-count">@group.Pages.Count mục</span>
+                        </div>
+
+                        <div class="home-page-grid">
+                            @foreach (var pageItem in group.Pages)
+                            {
+                                var pageIcon = GetPageIcon(pageItem, group.Menu);
+                                var isPinned = IsPinned(pageItem.Url);
+                                <div class="home-page-tile @(isPinned ? "pinned" : "")">
+                                    <a class="home-page-tile-link" href="@GetLink(pageItem.Url)">
+                                        <span class="home-tile-icon @toneClass" aria-hidden="true">
+                                            <Icon Type="@pageIcon" />
+                                        </span>
+                                        <span class="home-tile-info">
+                                            <span class="home-tile-name" title="@pageItem.Name">@pageItem.Name</span>
+                                            @if (!string.IsNullOrWhiteSpace(pageItem.DesCription))
+                                            {
+                                                <span class="home-tile-desc home-tile-meta" title="@pageItem.DesCription">@pageItem.DesCription</span>
+                                            }
+                                        </span>
+                                    </a>
+                                    <div class="home-tile-actions">
+                                        <button type="button"
+                                                class="home-pin-btn @(isPinned ? "pinned" : "")"
+                                                title="@(isPinned ? "Bỏ ghim khỏi Hay dùng" : "Ghim lên Hay dùng")"
+                                                aria-label="@(isPinned ? $"Bỏ ghim {pageItem.Name}" : $"Ghim {pageItem.Name}")"
+                                                aria-pressed="@isPinned"
+                                                @onclick="() => TogglePinAsync(pageItem.Url)">
+                                            <span aria-hidden="true">
+                                                <Icon Type="star" Theme="@(isPinned ? IconThemeType.Fill : IconThemeType.Outline)" />
+                                            </span>
+                                        </button>
+                                        <span class="home-tile-arrow" aria-hidden="true">
+                                            <Icon Type="right" />
+                                        </span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    @* ── ROW 3: WORKFLOW GUIDE STRIP ── *@
+    <section class="home-tips-grid" aria-label="Hướng dẫn thao tác nhanh">
+        <div class="home-tip-card">
+            <span class="home-tip-icon tone-amber" aria-hidden="true">
+                <Icon Type="star" />
+            </span>
+            <div>
+                <div class="home-tip-title">Ghim trang yêu thích</div>
+                <div class="home-tip-text">Bấm biểu tượng ngôi sao trên bất kỳ chức năng nào để ghim lên mục Hay dùng.</div>
+            </div>
+        </div>
+
+        <div class="home-tip-card">
+            <span class="home-tip-icon tone-sky" aria-hidden="true">
+                <Icon Type="search" />
+            </span>
+            <div>
+                <div class="home-tip-title">Tìm nhanh toàn hệ thống</div>
+                <div class="home-tip-text">Gõ tên chức năng hoặc phân hệ vào ô tìm kiếm để lọc nhanh qua tất cả phân hệ.</div>
+            </div>
+        </div>
+
+        <div class="home-tip-card">
+            <span class="home-tip-icon tone-emerald" aria-hidden="true">
+                <Icon Type="line-chart" />
+            </span>
+            <div>
+                <div class="home-tip-title">Theo dõi KPI định kỳ</div>
+                <div class="home-tip-text">Nộp KPI tháng/năm, kiểm tra ma trận tuân thủ và tra cứu kết quả dễ dàng.</div>
+            </div>
+        </div>
+
+        <div class="home-tip-card">
+            <span class="home-tip-icon tone-indigo" aria-hidden="true">
+                <Icon Type="check-square" />
+            </span>
+            <div>
+                <div class="home-tip-title">Phê duyệt tập trung</div>
+                <div class="home-tip-text">Xử lý nhanh các phiếu IT Support, KPI, Scrap đang chờ duyệt tại To Do List.</div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="home-footer">
+        © 2026 AQUA Vietnam · AQUA Smart Home Management System
+    </footer>
 </div>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState> authStateTask { get; set; }
 
     private string displayName = "";
-    private string greeting    = "";
+    private string greeting = "";
     private ClaimsPrincipal user;
     private CurrentUserInfo? CurrentUser;
 
     [Inject] private HttpClient Http { get; set; } = default!;
     private UserDto? userDto { get; set; }
-    List<MenuDto> menu = new();
+    private List<MenuDto> menu = new();
+
+    private bool isLoading = true;
+    private string searchKeyword = string.Empty;
+    private string viewMode = "FREQUENT"; // "FREQUENT" | "ALL" | "MODULE"
+    private Guid? selectedMenuId = null;
+
+    private const int MaxFrequentPages = 8;
+    private HashSet<string> pinnedUrls = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, int> pageUsage = new(StringComparer.OrdinalIgnoreCase);
+
+    private record ModuleGroup(MenuDto Menu, List<PageDto> Pages);
+    private record FrequentPageItem(MenuDto Menu, PageDto Page, int ToneIndex, int OrderIndex);
+
+    private bool IsSearchActive => !string.IsNullOrWhiteSpace(searchKeyword);
+
+    private List<MenuDto> VisibleMenus => menu
+        .Where(m => m.Pages != null && m.Pages.Any())
+        .OrderBy(m => m.Order)
+        .ToList();
+
+    private int TotalPagesCount => VisibleMenus.Sum(m => m.Pages.Count);
+
+    private List<FrequentPageItem> FrequentPages
+    {
+        get
+        {
+            var candidates = new List<FrequentPageItem>();
+            int seq = 0;
+
+            for (int mIdx = 0; mIdx < VisibleMenus.Count; mIdx++)
+            {
+                var m = VisibleMenus[mIdx];
+                foreach (var p in m.Pages.OrderBy(x => x.Order ?? int.MaxValue))
+                {
+                    candidates.Add(new FrequentPageItem(m, p, mIdx, seq++));
+                }
+            }
+
+            if (!candidates.Any()) return new();
+
+            var ranked = candidates
+                .Select(c => new
+                {
+                    Item = c,
+                    IsPinned = IsPinned(c.Page.Url),
+                    Visits = GetVisitCount(c.Page.Url),
+                    DefaultPriority = GetDefaultPriority(c.Page)
+                })
+                .OrderByDescending(x => x.IsPinned)
+                .ThenByDescending(x => x.Visits)
+                .ThenByDescending(x => x.DefaultPriority)
+                .ThenBy(x => x.Item.OrderIndex)
+                .ToList();
+
+            int pinnedCount = ranked.Count(x => x.IsPinned);
+            int takeCount = Math.Max(MaxFrequentPages, pinnedCount);
+
+            return ranked
+                .Take(takeCount)
+                .Select(x => x.Item)
+                .ToList();
+        }
+    }
+
+    private List<ModuleGroup> FilteredMenuGroups
+    {
+        get
+        {
+            var kw = searchKeyword?.Trim() ?? string.Empty;
+            var hasKw = !string.IsNullOrWhiteSpace(kw);
+
+            var groups = new List<ModuleGroup>();
+            foreach (var m in VisibleMenus)
+            {
+                if (!hasKw && viewMode == "MODULE" && selectedMenuId.HasValue && m.Id != selectedMenuId.Value)
+                    continue;
+
+                var orderedPages = m.Pages.OrderBy(p => p.Order ?? int.MaxValue).ToList();
+                if (!hasKw)
+                {
+                    groups.Add(new ModuleGroup(m, orderedPages));
+                    continue;
+                }
+
+                bool menuMatches = !string.IsNullOrWhiteSpace(m.Name)
+                    && m.Name.Contains(kw, StringComparison.OrdinalIgnoreCase);
+
+                var matchedPages = menuMatches
+                    ? orderedPages
+                    : orderedPages.Where(p =>
+                        (!string.IsNullOrWhiteSpace(p.Name) && p.Name.Contains(kw, StringComparison.OrdinalIgnoreCase)) ||
+                        (!string.IsNullOrWhiteSpace(p.DesCription) && p.DesCription.Contains(kw, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
+
+                if (matchedPages.Any())
+                {
+                    groups.Add(new ModuleGroup(m, matchedPages));
+                }
+            }
+
+            return groups;
+        }
+    }
+
+    private int FilteredPagesCount => FilteredMenuGroups.Sum(g => g.Pages.Count);
+
+    private List<PageDto> GetTopPagesForPortal(MenuDto m, int count)
+    {
+        if (m.Pages == null || !m.Pages.Any()) return new();
+        return m.Pages
+            .OrderByDescending(p => IsPinned(p.Url))
+            .ThenByDescending(p => GetVisitCount(p.Url))
+            .ThenByDescending(p => GetDefaultPriority(p))
+            .ThenBy(p => p.Order ?? int.MaxValue)
+            .Take(count)
+            .ToList();
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadAuthenticationState();
-
-        if (NavigationManager.Uri == "/")
-            NavigationManager.NavigateTo(webHostEnvironment.BaseAddress);
-
         var hour = DateTime.Now.Hour;
-        if (hour < 12)      greeting = "Chào buổi sáng";
+        if (hour < 12) greeting = "Chào buổi sáng";
         else if (hour < 18) greeting = "Chào buổi chiều";
-        else                greeting = "Chào buổi tối";
+        else greeting = "Chào buổi tối";
 
-        if (authStateTask != null)
+        isLoading = true;
+        try
         {
-            var authState = await authStateTask;
-            var u = authState.User;
-            if (u.Identity?.IsAuthenticated == true)
-                displayName = u.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value ?? "User";
-        }
+            await LoadAuthenticationState();
+            await LoadPersonalizationAsync();
 
-        base.OnInitialized();
+            if (NavigationManager.Uri == "/")
+                NavigationManager.NavigateTo(webHostEnvironment.BaseAddress);
+
+            if (authStateTask != null)
+            {
+                var authState = await authStateTask;
+                var u = authState.User;
+                if (u.Identity?.IsAuthenticated == true)
+                    displayName = u.FindFirst(ClaimTypes.Name)?.Value ?? "User";
+            }
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
 
     private async Task LoadAuthenticationState()
@@ -350,10 +1629,10 @@
 
             CurrentUser = new CurrentUserInfo
             {
-                UserId      = userId,
-                FullName    = user.FindFirst(ClaimTypes.Name)?.Value  ?? "",
-                Email       = user.FindFirst(ClaimTypes.Email)?.Value ?? "",
-                Roles       = user.FindAll(ClaimTypes.Role).Select(r => r.Value).ToList(),
+                UserId = userId,
+                FullName = user.FindFirst(ClaimTypes.Name)?.Value ?? "",
+                Email = user.FindFirst(ClaimTypes.Email)?.Value ?? "",
+                Roles = user.FindAll(ClaimTypes.Role).Select(r => r.Value).ToList(),
                 Permissions = user.FindAll("permission").Select(p => p.Value).ToList()
             };
 
@@ -362,7 +1641,7 @@
                 userDto = await Http.GetFromJsonAsync<UserDto>($"api/user/get-curernUser/{CurrentUser.UserId}");
 
                 if (CurrentUser.Roles.Contains("Admin"))
-                    menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetAllMenu") ?? new();
+                    menu = await Http.GetFromJsonAsync<List<MenuDto>>("api/Menu/GetAllMenu") ?? new();
                 else
                     menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetMenu/{userId}") ?? new();
             }
@@ -374,9 +1653,229 @@
         }
     }
 
+    private async Task LoadPersonalizationAsync()
+    {
+        try
+        {
+            if (CurrentUser == null || CurrentUser.UserId == Guid.Empty) return;
+
+            var pins = await LocalStorage.GetItemAsync<List<string>>($"itsm_home_pins_{CurrentUser.UserId}");
+            if (pins != null)
+            {
+                pinnedUrls = new HashSet<string>(
+                    pins.Select(NormalizeUrl).Where(x => !string.IsNullOrEmpty(x)),
+                    StringComparer.OrdinalIgnoreCase);
+            }
+
+            var usage = await LocalStorage.GetItemAsync<Dictionary<string, int>>($"itsm_home_usage_{CurrentUser.UserId}");
+            if (usage != null)
+            {
+                pageUsage = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in usage)
+                {
+                    var key = NormalizeUrl(kv.Key);
+                    if (!string.IsNullOrEmpty(key))
+                    {
+                        pageUsage[key] = pageUsage.TryGetValue(key, out var existing)
+                            ? existing + kv.Value
+                            : kv.Value;
+                    }
+                }
+            }
+        }
+        catch { }
+    }
+
+    private async Task TogglePinAsync(string? url)
+    {
+        var norm = NormalizeUrl(url);
+        if (string.IsNullOrEmpty(norm)) return;
+
+        if (!pinnedUrls.Add(norm))
+        {
+            pinnedUrls.Remove(norm);
+        }
+
+        try
+        {
+            if (CurrentUser != null && CurrentUser.UserId != Guid.Empty)
+            {
+                await LocalStorage.SetItemAsync($"itsm_home_pins_{CurrentUser.UserId}", pinnedUrls.ToList());
+            }
+        }
+        catch { }
+    }
+
+    private bool IsPinned(string? url)
+    {
+        var norm = NormalizeUrl(url);
+        return !string.IsNullOrEmpty(norm) && pinnedUrls.Contains(norm);
+    }
+
+    private int GetVisitCount(string? url)
+    {
+        var norm = NormalizeUrl(url);
+        return !string.IsNullOrEmpty(norm) && pageUsage.TryGetValue(norm, out var c) ? c : 0;
+    }
+
+    private static string NormalizeUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return string.Empty;
+        var clean = url.Split('?', '#')[0].Trim().Trim('/');
+        return "/" + clean.ToLowerInvariant();
+    }
+
+    private static int GetDefaultPriority(PageDto page)
+    {
+        var url = page.Url?.ToLowerInvariant() ?? string.Empty;
+        var name = page.Name?.Trim().ToLowerInvariant() ?? string.Empty;
+        var key = $"{url} {name}";
+
+        if (key.Contains("request-it-suport") || key.Contains("request-it-support") || key.Contains("request it support") || key.Contains("requestsuport")) return 100;
+        if (key.Contains("kpi-submit") || key.Contains("submit - kpi") || key.Contains("submit-kpi")) return 95;
+        if (key.Contains("approval-kpi") || key.Contains("kpi-approval") || key.Contains("kpi approval")) return 90;
+        if (key.Contains("result-kpi") || key.Contains("result - kpi")) return 85;
+        if (key.Contains("kpi-scope") || key.Contains("kpi scope")) return 80;
+        if (key.Contains("medical") || key.Contains("clinic")) return 75;
+        if (key.Contains("scrap")) return 70;
+        if (key.Contains("img-management")) return 65;
+        if (key.Contains("form")) return 60;
+        if (url.TrimEnd('/') == "/user" || name == "user") return 55;
+        return 0;
+    }
+
+    private void SelectFrequent()
+    {
+        searchKeyword = string.Empty;
+        viewMode = "FREQUENT";
+        selectedMenuId = null;
+    }
+
+    private void SelectAll()
+    {
+        searchKeyword = string.Empty;
+        viewMode = "ALL";
+        selectedMenuId = null;
+    }
+
+    private void SelectMenu(Guid menuId)
+    {
+        searchKeyword = string.Empty;
+        viewMode = "MODULE";
+        selectedMenuId = menuId;
+    }
+
+    private void ClearSearch()
+    {
+        searchKeyword = string.Empty;
+    }
+
+    private void ResetFilters()
+    {
+        searchKeyword = string.Empty;
+        viewMode = "FREQUENT";
+        selectedMenuId = null;
+    }
+
     private string GetLink(string url)
     {
+        if (string.IsNullOrWhiteSpace(url)) return "#";
         var basePath = NavigationManager.BaseUri.TrimEnd('/');
         return $"{basePath}{url}";
+    }
+
+    private string GetPrimaryRoleLabel()
+    {
+        if (CurrentUser?.Roles != null && CurrentUser.Roles.Any())
+            return CurrentUser.Roles.First();
+        return "Member";
+    }
+
+    private string GetPositionAndCode()
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(userDto?.PositionName)) parts.Add(userDto.PositionName);
+        if (!string.IsNullOrWhiteSpace(userDto?.WorkDayId)) parts.Add(userDto.WorkDayId);
+        return parts.Any() ? string.Join(" · ", parts) : "—";
+    }
+
+    private static string GetInitials(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) return "AQ";
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpperInvariant();
+        return $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant();
+    }
+
+    private static string FormatVietnameseDate(DateTime dt)
+    {
+        string dayName = dt.DayOfWeek switch
+        {
+            DayOfWeek.Monday => "Thứ Hai",
+            DayOfWeek.Tuesday => "Thứ Ba",
+            DayOfWeek.Wednesday => "Thứ Tư",
+            DayOfWeek.Thursday => "Thứ Năm",
+            DayOfWeek.Friday => "Thứ Sáu",
+            DayOfWeek.Saturday => "Thứ Bảy",
+            DayOfWeek.Sunday => "Chủ Nhật",
+            _ => ""
+        };
+        return $"{dayName}, {dt:dd/MM/yyyy}";
+    }
+
+    private static string GetModuleTone(string? menuName, int fallbackIndex)
+    {
+        var n = menuName?.ToLowerInvariant() ?? string.Empty;
+        if (n.Contains("admin")) return "tone-indigo";
+        if (n.Contains("support")) return "tone-sky";
+        if (n.Contains("kpi")) return "tone-emerald";
+        if (n.Contains("medical")) return "tone-rose";
+        if (n.Contains("semi")) return "tone-cyan";
+        if (n.Contains("scrap")) return "tone-amber";
+        if (n.Contains("img")) return "tone-violet";
+        if (n.Contains("form")) return "tone-sky";
+        if (n.Contains("to do") || n.Contains("todo")) return "tone-emerald";
+
+        string[] palette = { "tone-sky", "tone-indigo", "tone-emerald", "tone-cyan", "tone-amber", "tone-violet", "tone-rose", "tone-slate" };
+        return palette[Math.Abs(fallbackIndex) % palette.Length];
+    }
+
+    private static string GetMenuIcon(MenuDto m)
+    {
+        if (!string.IsNullOrWhiteSpace(m.Icon)) return m.Icon.Trim();
+
+        var n = m.Name?.ToLowerInvariant() ?? string.Empty;
+        if (n.Contains("admin")) return "setting";
+        if (n.Contains("support")) return "customer-service";
+        if (n.Contains("kpi")) return "line-chart";
+        if (n.Contains("medical")) return "heart";
+        if (n.Contains("semi")) return "barcode";
+        if (n.Contains("scrap")) return "rest";
+        if (n.Contains("img")) return "picture";
+        if (n.Contains("form")) return "file-text";
+        if (n.Contains("to do") || n.Contains("todo")) return "check-square";
+        return "appstore";
+    }
+
+    private static string GetPageIcon(PageDto p, MenuDto parentMenu)
+    {
+        if (!string.IsNullOrWhiteSpace(p.Icon)) return p.Icon.Trim();
+
+        var n = p.Name?.ToLowerInvariant() ?? string.Empty;
+        if (n.Contains("user")) return "user";
+        if (n.Contains("role") || n.Contains("permission")) return "safety-certificate";
+        if (n.Contains("factory") || n.Contains("depart") || n.Contains("section")) return "apartment";
+        if (n.Contains("lock")) return "lock";
+        if (n.Contains("approv")) return "audit";
+        if (n.Contains("report")) return "bar-chart";
+        if (n.Contains("scan")) return "scan";
+        if (n.Contains("import") || n.Contains("export")) return "swap";
+        if (n.Contains("medicine") || n.Contains("clinic")) return "medicine-box";
+        if (n.Contains("img") || n.Contains("folder")) return "picture";
+        if (n.Contains("form")) return "form";
+        if (n.Contains("support")) return "customer-service";
+        if (n.Contains("kpi") || n.Contains("weight") || n.Contains("calculat")) return "line-chart";
+
+        return GetMenuIcon(parentMenu);
     }
 }

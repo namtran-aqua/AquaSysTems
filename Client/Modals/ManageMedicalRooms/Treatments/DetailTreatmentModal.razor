@@ -1,4 +1,4 @@
-﻿@using AntDesign
+@using AntDesign
 @using AquaSolution.Client.Common
 @using AquaSolution.Shared.Enum
 @inject IJSRuntime JSRuntime
@@ -21,7 +21,7 @@
 <Modal @bind-Visible="IsVisible"
        Style="z-index: 9999;width:1000px ;height:80vh !important ; margin-top:-80px"
        Footer="@footer" Title="Request Detail">
-    <div class="modal-body" style="width:100%;overflow-x:scroll ;max-height:70vh; ">
+    <div class="modal-body" style="width:100%;overflow-x:auto ;max-height:70vh; ">
         <Collapse DefaultActiveKey="@(new[] { "1" })">
             <Panel Class="customInfo" Header="Request Info" Key="1">
                 <Descriptions Style="margin-bottom: 24px;" Column="4">

@@ -1,24 +1,26 @@
-﻿
+
 using AntDesign;
 using AquaSolution.Client.Common.ExcelHelper;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.SemiReport;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.JSInterop;
 using System.Net.Http.Json;
 using static Org.BouncyCastle.Math.EC.ECCurve;
 
 namespace AquaSolution.Client.Pages.ScanSemi
 {
-    public partial class SemiReport: IAsyncDisposable
+    public partial class SemiReport : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private List<SemiReportDto>? _semi = new();
         private List<SemiReportDto>? _semiFilter = new();
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
         public class SemiResponse
         {
             public List<SemiReportDto> Data { get; set; } = new();
@@ -40,38 +42,22 @@ namespace AquaSolution.Client.Pages.ScanSemi
             if (_isInitialized) return;
             _isInitialized = true;
             await LoadData();
-            await SignalRReload();
+            SignalRReload();
         }
 
-        private async Task SignalRReload()
+        private void SignalRReload()
         {
-            if (_hubConnection == null)
-            {
-                _hubConnection = new HubConnectionBuilder()
-                    .WithUrl(NavigationManager.ToAbsoluteUri("signalrhub"))
-                    .WithAutomaticReconnect()
-                    .Build();
-
-                await _hubConnection.StartAsync();
-            }
-
-            _hubConnection.Remove("LoadSemiReport");
-
-            _hubConnection.On("LoadSemiReport", async () =>
+            _realtimeSub?.Dispose();
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
                 await LoadData();
                 await Search();
                 await InvokeAsync(StateHasChanged);
-            });
+            }, ItsmRealtimeTopics.SemiReport);
         }
-        public async ValueTask DisposeAsync()
+        public void Dispose()
         {
-            if (_hubConnection != null)
-            {
-                await _hubConnection.StopAsync();
-                await _hubConnection.DisposeAsync();
-                _hubConnection = null;
-            }
+            _realtimeSub?.Dispose();
         }
 
         private async Task GetPage()

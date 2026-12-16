@@ -1,4 +1,4 @@
-﻿@page "/systemlock-management"
+@page "/systemlock-management"
 @using AntDesign
 @inject ModalService Modal
 @inject IMessageService Message
@@ -6,7 +6,7 @@
 @using AquaSolution.Shared.Administration.SystemLock
 @inject AuthenticationStateProvider AuthStateProvider
 @using Microsoft.AspNetCore.Components.Authorization
-<PageTitle>Department</PageTitle>
+<PageTitle>System Lock Management</PageTitle>
 <div class="mb-3">
     <style>
         .custom-button-type {
@@ -46,8 +46,8 @@
         <Icon Type="plus" />Created
     </button>
 </div>
-<div style="width:99%;overflow-x:scroll ;max-height:70vh; ">
-    <Table TItem="SystemLockDto"
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="SystemLockDto"
            Size="TableSize.Small"
            Class="customTable fix-table-header"
            DataSource="_systemLockDto">

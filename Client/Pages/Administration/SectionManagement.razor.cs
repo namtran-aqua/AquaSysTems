@@ -1,5 +1,6 @@
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration.Sections;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Administration.Sections;
 using Microsoft.AspNetCore.Components;
@@ -7,10 +8,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Administration
 {
-    public partial class SectionManagement
+    public partial class SectionManagement : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<SectionDto>? _listSection = new();
         private SectionModal _sectionModal = new SectionModal();
         #endregion
@@ -19,6 +22,12 @@ namespace AquaSolution.Client.Pages.Administration
         protected override async Task OnInitializedAsync()
         {
             await LoadDataAsync();
+            _realtimeSub = Realtime.Subscribe(LoadDataAsync, ItsmRealtimeTopics.Section);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadDataAsync()
         {

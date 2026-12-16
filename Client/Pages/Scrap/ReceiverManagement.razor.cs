@@ -1,5 +1,7 @@
 using AntDesign;
 using AquaSolution.Client.Common;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Factory;
 using AquaSolution.Shared.ScrapManagement.Receivers;
 using AquaSolution.Shared.UserManagements;
@@ -8,10 +10,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Scrap
 {
-    public partial class ReceiverManagement
+    public partial class ReceiverManagement : IDisposable
     {
         [Inject] private HttpClient Http { get; set; } = default!;
         [Inject] private IMessageService Message { get; set; } = default!;
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
 
         private UserDto? CurrentUser { get; set; }
         private List<ScrapReceiverDto> _receivers = new();
@@ -33,6 +37,12 @@ namespace AquaSolution.Client.Pages.Scrap
             CurrentUser = await userHelper.LoadCurrenUser();
 
             await Task.WhenAll(LoadReceivers(), LoadFactories(), LoadUsers());
+            _realtimeSub = Realtime.Subscribe(LoadReceivers, ItsmRealtimeTopics.ScrapReceiver);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
 
         private async Task LoadReceivers()

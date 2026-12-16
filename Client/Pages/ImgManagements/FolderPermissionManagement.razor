@@ -3,6 +3,7 @@
 @using AquaSolution.Shared.Imgs
 @using AntDesign
 
+<PageTitle>Folder Permission</PageTitle>
 <PageHeader Title="Quản lý Phân Quyền Thư Mục Google Drive" />
 
 <Spin Spinning="@loading">
@@ -43,7 +44,7 @@
                            DataSource="@selectedUsersMap[folder.Id]"
                            Size="TableSize.Small"
                            Bordered
-                           PageSize="10"
+                           PageSize="20"
                            RowKey="x => x.WorkDayId">
                         
                         <ColumnDefinitions Context="row">
