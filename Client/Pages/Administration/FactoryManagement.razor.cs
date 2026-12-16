@@ -1,5 +1,6 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration.Factory;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Factory;
 using Microsoft.AspNetCore.Components;
@@ -7,10 +8,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.Administration
 {
-    public partial class FactoryManagement
+    public partial class FactoryManagement : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<FactoryDto>? _listFactory = new();
         private FactoryModal _factoryModal = new FactoryModal();
         #endregion
@@ -19,7 +22,12 @@ namespace AquaSolution.Client.Pages.Administration
         protected override async Task OnInitializedAsync()
         {
             await LoadDataAsync();
+            _realtimeSub = Realtime.Subscribe(LoadDataAsync, ItsmRealtimeTopics.Factory);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadDataAsync()
         {

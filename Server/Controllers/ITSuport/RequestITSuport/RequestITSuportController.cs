@@ -1,4 +1,4 @@
-﻿using AquaSolution.Server.Services.ITSuport.RequestSuportCategories;
+using AquaSolution.Server.Services.ITSuport.RequestSuportCategories;
 using AquaSolution.Server.SignalR;
 using AquaSolution.Shared.ITSuport.Attachments;
 using AquaSolution.Shared.ITSuport.RequestSuport;
@@ -32,6 +32,13 @@ namespace AquaSolution.Server.Controllers.ITSuport.RequestSuportCategories
             if (result == null)
                 return new List<RequestSuportDto>();
             return result;
+        }
+        [HttpGet("get-by-id/{id:guid}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var result = await _service.GetByIdAsync(id);
+            if (result == null) return NotFound();
+            return Ok(result);
         }
         [HttpGet("get-attechment/{id}")]
         public async Task<List<AttachmentDto>> GetAllAttechment(Guid id)

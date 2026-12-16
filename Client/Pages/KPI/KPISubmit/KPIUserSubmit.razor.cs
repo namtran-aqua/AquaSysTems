@@ -2,25 +2,28 @@ using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.KPI.KPISubmit;
 using AquaSolution.Client.Modals.KPI.Target;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.KPI.KPISubmit;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.SignalR.Client;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.KPI.KPISubmit
 {
-    public partial class KPIUserSubmit
+    public partial class KPIUserSubmit : IDisposable
     {
         #region Declaration
         private UserDto? CurrenUser { get; set; }
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private SelectedKPISubmitModalrazor _selectedKpiSubmitModalrazor = new();
         private TargetModal targetModal = new();
         private List<ViewKPITotalScoreDto> DataSource { get; set; } = new();
         Table<ViewKPITotalScoreDto>? TableRef;
         private ApprovalTaskModal ApprovalTaskModalRef = new();
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
+        private IDisposable? _lockSub;
         private Guid PageId { get; set; }
         private bool IsLock { get; set; }
         #endregion
@@ -31,28 +34,19 @@ namespace AquaSolution.Client.Pages.KPI.KPISubmit
             await GetPage();
             await CheckLock();
             await LoadData();
-            await InitSignalRAsync();
-            await ReloadIsLock();
+            InitSignalR();
         }
-        private async Task InitSignalRAsync()
+        private void InitSignalR()
         {
-            _hubConnection = new HubConnectionBuilder()
-                   .WithUrl(Navigation.ToAbsoluteUri(Navigation.BaseUri + "signalrhub"))
-                   .Build();
-            _hubConnection.On("ReloadKPIForUserApproval", async () =>
+            _realtimeSub?.Dispose();
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
                 await LoadData();
-                StateHasChanged();
-            });
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiSubmit);
 
-            await _hubConnection.StartAsync();
-        }
-        private async Task ReloadIsLock()
-        {
-            _hubConnection = new HubConnectionBuilder()
-                .WithUrl(Navigation.ToAbsoluteUri(Navigation.BaseUri + "signalrhub"))
-                .Build();
-            _hubConnection.On<Guid>("IsLockSystem", async pageId =>
+            _lockSub?.Dispose();
+            _lockSub = Realtime.SubscribeLockSystem(async pageId =>
             {
                 if (pageId == PageId)
                 {
@@ -60,7 +54,12 @@ namespace AquaSolution.Client.Pages.KPI.KPISubmit
                     await InvokeAsync(StateHasChanged);
                 }
             });
-            await _hubConnection.StartAsync();
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
+            _lockSub?.Dispose();
         }
 
         private async Task GetPage()

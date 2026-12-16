@@ -26,6 +26,14 @@ public class AuthController : ControllerBase
         { "token", result.Token }
     });
     }
+
+    [AllowAnonymous]
+    [HttpGet("permissions/{userId:guid}")]
+    public async Task<ActionResult<UserPermissionSummaryDto>> GetUserPermissions(Guid userId)
+    {
+        var result = await _userService.GetUserPermissionsAsync(userId);
+        return Ok(result);
+    }
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword(ChangePassRequest request)
     {

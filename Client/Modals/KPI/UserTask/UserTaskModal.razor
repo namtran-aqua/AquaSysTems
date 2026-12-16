@@ -7,7 +7,6 @@
 @inject IMessageService Message
 @using AquaSolution.Client.Modals.KPI.KPITask
 @using AquaSolution.Shared.KPI.KPITasks
-@inject IMessageService Message
 @{
     RenderFragment footer = @<Template>
 
@@ -74,7 +73,7 @@
             </button>
         </div>
     </div>
-    <div style="width:100%;overflow-x:scroll ;max-height:70vh; ">
+    <div id="kpi-usertask-drag-table" class="kpi-drag-table" style="width:100%;overflow-x:auto ;max-height:70vh; ">
         <Table TItem="KPITaskDto"
                Size="TableSize.Small"
                Bordered
@@ -82,6 +81,19 @@
                Class="customTable fix-table-header"
                DataSource="DataSource">
             <ColumnDefinitions Context="row">
+                <Column Title="Thứ tự" Width="74px" Align="ColumnAlign.Center" TData="KPITaskDto">
+                    @{
+                        var rowIdx = DataSource.IndexOf(row);
+                    }
+                    <div class="kpi-drag-handle" data-row-index="@rowIdx" title="Kéo thả để đổi thứ tự">
+                        <svg class="kpi-drag-grip" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+                            <circle cx="5.5" cy="3.5" r="1.2" /><circle cx="10.5" cy="3.5" r="1.2" />
+                            <circle cx="5.5" cy="8" r="1.2" /><circle cx="10.5" cy="8" r="1.2" />
+                            <circle cx="5.5" cy="12.5" r="1.2" /><circle cx="10.5" cy="12.5" r="1.2" />
+                        </svg>
+                        <span class="kpi-drag-order">@(rowIdx + 1)</span>
+                    </div>
+                </Column>
                 <PropertyColumn Width="100px" Title="Index" Property="c => c.KPIIndexType" ></PropertyColumn>
                 <PropertyColumn Width="250px" Title="TaskName" Property="c => c.TaskName"></PropertyColumn>
                 <PropertyColumn Width="100px" Title="Category" Property="c => c.KPICategory" ></PropertyColumn>

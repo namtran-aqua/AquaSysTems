@@ -1,6 +1,7 @@
 using AquaSolution.Client;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Common.GetInitial_helpers;
+using AquaSolution.Client.Services;
 using Blazored.SessionStorage;
 using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components;
@@ -36,4 +37,5 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp =>
 builder.Services.AddAntDesign();
 builder.Services.AddScoped<PermissionService>();
 builder.Services.AddScoped<GetInitial>();
+builder.Services.AddScoped<ItsmRealtimeClientService>();
 await builder.Build().RunAsync();

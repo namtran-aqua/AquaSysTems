@@ -1,5 +1,7 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ManageMedicalRooms.InventoryPeriod;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.ManageMedicalRooms.InventoryPeriod;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
@@ -7,10 +9,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ManageMedicalRooms.InventoryPeriod
 {
-    public partial class InventoryPeriod
+    public partial class InventoryPeriod : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private UserDto CurrenUser { get; set; }
         private InventoryPeriodModal InventoryPeriodModal = new();
         private CreatedInventoryPeriodDto CreatedInventoryPeriodDto { get; set; }
@@ -22,7 +26,12 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.InventoryPeriod
             var CurrenUserClass = new CurrenUser(Http, AuthStateProvider);
             CurrenUser = await CurrenUserClass.LoadCurrenUser();
             await LoadDataAsync();
+            _realtimeSub = Realtime.Subscribe(LoadDataAsync, ItsmRealtimeTopics.InventoryPeriod);
+        }
 
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadDataAsync()
         {

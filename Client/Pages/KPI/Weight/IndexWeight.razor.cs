@@ -1,5 +1,7 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Modals.KPI.IndexWeight;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.Enum.KPIType;
 using AquaSolution.Shared.KPI.IndexWeight;
@@ -9,11 +11,13 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.KPI.Weight
 {
-    public partial class IndexWeight
+    public partial class IndexWeight : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<PositionType> ListPositionType = new List<PositionType>();
         private List<IndexWeightDto> DataSource = new();
         private IndexWeightModal indexWeightModal = new();
@@ -23,6 +27,16 @@ namespace AquaSolution.Client.Pages.KPI.Weight
         {
             await LoadData();
             await GetEnum();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiIndexWeight);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

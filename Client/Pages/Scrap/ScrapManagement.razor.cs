@@ -2,6 +2,8 @@ using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ScrapManagement.Materials;
 using AquaSolution.Client.Modals.ScrapManagement.Scrap;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Enum.Scrap;
 using AquaSolution.Shared.Factory;
@@ -12,22 +14,22 @@ using AquaSolution.Shared.ScrapManagement.Scrap;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.AspNetCore.SignalR.Client;
 using System.Net.Http.Json;
 namespace AquaSolution.Client.Pages.Scrap
 {
-    public partial class ScrapManagement
+    public partial class ScrapManagement : IDisposable
     {
 
         #region Declaration
         public List<ImportExcelDto> ImportedData { get; set; } = new List<ImportExcelDto>();
         private UserDto? CurrenUser { get; set; }
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
         private UpdateWeightDto? UpdateWeight { get; set; }
         [Inject]
         public HttpClient Http { get; set; }
         [Inject]
         public IMessageService Message { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private List<HistoryScrapDto> ListHistory { get; set; } = new List<HistoryScrapDto>();
 
         private Table<HistoryScrapDto> _tableRef;
@@ -41,22 +43,22 @@ namespace AquaSolution.Client.Pages.Scrap
 
             var currenUserClass = new CurrenUser(Http, AuthStateProvider);
             CurrenUser = await currenUserClass.LoadCurrenUser();
-            await SignalRReload();
+            SignalRReload();
             await LoadHistory();
         }
-        private async Task SignalRReload()
+        private void SignalRReload()
         {
-            _hubConnection = new HubConnectionBuilder()
-                .WithUrl(Navigation.ToAbsoluteUri(Navigation.BaseUri + "signalrhub"))
-                .Build();
-
-            _hubConnection.On("LoadScrap", async () =>
+            _realtimeSub?.Dispose();
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
                 await LoadHistory();
                 await InvokeAsync(StateHasChanged);
-            });
+            }, ItsmRealtimeTopics.Scrap);
+        }
 
-            await _hubConnection.StartAsync();
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadHistory()
         {

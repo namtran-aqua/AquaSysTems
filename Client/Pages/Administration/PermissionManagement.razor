@@ -1,4 +1,4 @@
-﻿@page "/permission-management"
+@page "/permission-management"
 @inject HttpClient HttpClient
 @using AntDesign
 @inject IMessageService Message
@@ -33,7 +33,7 @@
 
                                     <ChildContent Context="perm">
                                         <PropertyColumn Title="PermissionName" Property="c => c.Action"></PropertyColumn>
-                                        <Column Fixed="ColumnFixPlacement.Right" TData="HandlePermissionDto" Title="Acction" Context="row">
+                                        <Column Fixed="ColumnFixPlacement.Right" TData="HandlePermissionDto" Title="Actions" Width="105px" Align="ColumnAlign.Center" Context="row">
                                             <Template>
                                                 <button class="btn btn-danger custom-button-type" @onclick="@(async () => await DeleteAsync(perm))" Style="text-align: left;">
                                                     <Icon Type="delete" /> Delete

@@ -5,7 +5,9 @@ using System.Net.Http.Json;
 using System.Threading.Tasks;
 using AntDesign;
 using AquaSolution.Client.Modals.KPI.ScopeManagement;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.Administration.UserManagements;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Enum.KPIType;
 using AquaSolution.Shared.KPI.Scope;
@@ -14,9 +16,11 @@ using Microsoft.JSInterop;
 
 namespace AquaSolution.Client.Pages.KPI.ScopeManagement
 {
-    public partial class KPIScopeManagement
+    public partial class KPIScopeManagement : IDisposable
     {
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
 
         private KPIScopeModal scopeModal;
         private HaveKpiModal haveKpiModal;
@@ -106,6 +110,18 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
             await LoadScopes();
             await LoadMatrixData();
             await LoadMissingData();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadScopes();
+                await LoadMatrixData();
+                await LoadMissingData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiScope);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
 
         private async Task LoadDepartments()

@@ -527,6 +527,12 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     throw new InvalidOperationException($"Không tìm thấy dữ liệu tổng điểm KPI Năm {year} từ client.");
                 }
 
+                var hasYearDetails = dtos.HandleActual.Any(x => x.Year == year && x.Month == null && x.Quarter == null && x.HalfYear == null);
+                if (!hasYearDetails)
+                {
+                    throw new InvalidOperationException($"Thiếu dữ liệu chi tiết KPI Năm {year}. Vui lòng tải lại trang và thử lại.");
+                }
+
                 decimal rawScore = dto.TotalActualScore > 0 ? dto.TotalActualScore : dto.TotaleScore;
                 decimal cappedScore = (ceilingValue > 0 && dto.TotaleScore > ceilingValue) ? ceilingValue : dto.TotaleScore;
 
@@ -1090,17 +1096,32 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                 .GroupBy(x => x.KPITaskId)
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.IsActive).ThenByDescending(x => x.CreatedDate).First());
 
-            var targets = await _kpiTargeRepo.GetAllAsync();
+            var userTaskIds = userTasks.Values.Select(x => x.Id).ToList();
+            var targetYears = dtos.HandleActual.Select(x => x.Year).Distinct().ToList();
+            var targets = userTaskIds.Any()
+                ? await _kpiTargeRepo.Query()
+                    .AsNoTracking()
+                    .Where(x => userTaskIds.Contains(x.UserTaskId) && targetYears.Contains(x.Year))
+                    .ToListAsync()
+                : new List<KPIMonthlyTarget>();
 
             foreach (var item in dtos.HandleActual)
             {
                 if (!userTasks.TryGetValue(item.TaskId, out var userTask))
                     continue;
 
-                var targetId = targets
-                    .Where(x => x.UserTaskId == userTask.Id && x.Year == item.Year)
-                    .Select(x => x.Id)
-                    .FirstOrDefault();
+                var targetId = item.Month.HasValue
+                    ? targets.Where(x => x.UserTaskId == userTask.Id && x.Year == item.Year && x.Month == item.Month)
+                        .Select(x => x.Id)
+                        .FirstOrDefault()
+                    : Guid.Empty;
+                if (targetId == Guid.Empty)
+                {
+                    targetId = targets
+                        .Where(x => x.UserTaskId == userTask.Id && x.Year == item.Year)
+                        .Select(x => x.Id)
+                        .FirstOrDefault();
+                }
 
                 var totalScore = totalScores.FirstOrDefault(x =>
                     x.Year == item.Year &&
@@ -1287,6 +1308,7 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                         on user.ManagerId equals manager.Id into mgr
                         from manager in mgr.DefaultIfEmpty()
                         where totalScore.CreatedBy == userId
+                           && totalScore.IsActive
                         select new ViewKPITotalScoreDto
                         {
                             Id = totalScore.Id,
@@ -1418,9 +1440,10 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
         public async Task<List<ProcessApprovalDto>> GetProcessApprovalBySubmitIdAsync(Guid submitId)
         {
             // Lấy tất cả RequestApprovalTask theo SubmitId
-            var requestTasks = (await _requestApprovalTaskRepo.GetAllAsync())
+            var requestTasks = await _requestApprovalTaskRepo.Query()
+                                .AsNoTracking()
                                 .Where(x => x.SubmitId == submitId)
-                                .ToList();
+                                .ToListAsync();
 
             if (!requestTasks.Any())
                 return new List<ProcessApprovalDto>();
@@ -1474,10 +1497,11 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             var result = new ViewDetailApprovalKPI();
 
             // ===================== 1. TOTAL SCORE =====================
-            var totalScores = (await _kpiTotalScoreRepo.GetAllAsync())
+            var totalScores = await _kpiTotalScoreRepo.Query()
+                .AsNoTracking()
                 .Where(ts => ts.SubmitId == submitId && ts.IsActive)
                 .OrderBy(ts => ts.CreatedDate)
-                .ToList();
+                .ToListAsync();
 
             if (!totalScores.Any())
                 return result;
@@ -1506,10 +1530,11 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             }
 
             // ===================== 2. DETAIL SCORE (FULL) =====================
-            var detailScores = (await _kpiDetailScoreRepo.GetAllAsync())
+            var detailScores = await _kpiDetailScoreRepo.Query()
+                .AsNoTracking()
                 .Where(d => d.IsActive && totalScoreIds.Contains(d.TotalScoreId))
                 .OrderBy(d => d.CreatedDate)
-                .ToList();
+                .ToListAsync();
 
             if (!detailScores.Any())
                 return result;
@@ -1517,15 +1542,17 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             // ===================== 3. TASK + FORMULA =====================
             var taskIds = detailScores.Select(d => d.TaskId).Distinct().ToList();
 
-            var tasks = (await _kpiTaskRepo.GetAllAsync())
+            var tasks = await _kpiTaskRepo.Query()
+                .AsNoTracking()
                 .Where(t => taskIds.Contains(t.Id))
-                .ToList();
+                .ToListAsync();
 
             var formulaIds = tasks.Select(t => t.FormulaId).Distinct().ToList();
 
-            var formulas = (await _formulaRepo.GetAllAsync())
+            var formulas = await _formulaRepo.Query()
+                .AsNoTracking()
                 .Where(f => formulaIds.Contains(f.Id))
-                .ToList();
+                .ToListAsync();
             var ownerUserId = totalScores.First().CreatedBy;
             var userTaskIndexMap = (await _userTaskepo.Query()
                 .Where(x => x.UserId == ownerUserId && taskIds.Contains(x.KPITaskId))
@@ -1896,7 +1923,14 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                     .Where(x => allTaskIds.Contains(x.KPITaskId) && x.UserId == userId)
                     .ToDictionaryAsync(x => x.KPITaskId, x => x);
 
-                var targets = await _kpiTargeRepo.GetAllAsync();
+                var userTaskIds = userTasks.Values.Select(x => x.Id).ToList();
+                var targetYears = allHandleActuals.Select(x => x.Year).Distinct().ToList();
+                var targets = userTaskIds.Any()
+                    ? await _kpiTargeRepo.Query()
+                        .AsNoTracking()
+                        .Where(x => userTaskIds.Contains(x.UserTaskId) && targetYears.Contains(x.Year))
+                        .ToListAsync()
+                    : new List<KPIMonthlyTarget>();
 
                 foreach (var item in allHandleActuals)
                 {
@@ -2063,6 +2097,24 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
         #region GET QUARTER RESULT
         public async Task<List<HandleActualDto>> GetResultDetailByQuarter(Guid userId, int year, int quater)
         {
+            var latestQuarterScoreId = await (await _kpiTotalScoreRepo.GetQueryableAsync())
+                .Where(s => s.CreatedBy == userId
+                         && s.Year == year
+                         && s.Quarter == quater
+                         && s.Month == null
+                         && s.HalfYear == null
+                         && s.kPITotalScoreType == KPITotalScoreType.Staff
+                         && s.Status == StatusKPIRequestType.Approved
+                         && s.IsActive)
+                .OrderByDescending(s => s.CreatedDate)
+                .Select(s => (Guid?)s.Id)
+                .FirstOrDefaultAsync();
+
+            if (!latestQuarterScoreId.HasValue)
+            {
+                return new List<HandleActualDto>();
+            }
+
             var query = from totalScore in await _kpiTotalScoreRepo.GetQueryableAsync()
                         join detailScore in await _kpiDetailScoreRepo.GetQueryableAsync()
                         on totalScore.Id equals detailScore.TotalScoreId
@@ -2071,10 +2123,8 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
                         join fomulaRepo in await _formulaRepo.GetQueryableAsync() on task.FormulaId equals fomulaRepo.Id
                         join quarterCalculate in await _quarterCalculateRepo.GetQueryableAsync()
                          on task.CalculatedId equals quarterCalculate.Id
-                        where totalScore.CreatedBy == userId
-                        && totalScore.Year == year
-                        && totalScore.Quarter == quater
-                        && totalScore.Status == StatusKPIRequestType.Approved
+                        where totalScore.Id == latestQuarterScoreId.Value
+                           && detailScore.IsActive
                         select new HandleActualDto
                         {
                             TaskId = detailScore.TaskId,
@@ -2117,9 +2167,15 @@ namespace AquaSolution.Server.Services.KPI.KPISubmit
             var query = from totalScore in totalScores
                         join request in requests on totalScore.SubmitId equals request.SubmitId
                         where request.RequestStatus == StatusKPIRequestType.Approved
+                              && totalScore.Status == StatusKPIRequestType.Approved
+                              && totalScore.IsActive
+                              && totalScore.kPITotalScoreType == KPITotalScoreType.Staff
                               && totalScore.CreatedBy == userId
                               && totalScore.Year == year
                               && totalScore.Quarter == quarter
+                              && totalScore.Month == null
+                              && totalScore.HalfYear == null
+                        orderby totalScore.CreatedDate descending
                         select new KPITotalScoreDto
                         {
                             KPIScore = totalScore.KPIScore,

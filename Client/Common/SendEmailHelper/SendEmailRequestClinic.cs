@@ -1,4 +1,4 @@
-﻿using AquaSolution.Shared.CommonDto;
+using AquaSolution.Shared.CommonDto;
 using System.Net.Http.Json;
 using System.Text;
 
@@ -21,20 +21,23 @@ namespace AquaSolution.Client.Common.SendEmailHelper
             using var client = new HttpClient();
             var response = await client.PostAsJsonAsync(url, payload);
         }
-        public static async Task SendEmailRequestAsync(string emailManager)
+        public static async Task SendEmailRequestAsync(string emailManager, Guid? requestId = null)
         {
-            var data = await EmailTemplate(emailManager);
+            var data = await EmailTemplate(emailManager, requestId);
              await HandleEmail(data);
         }
-        private static Task<SendEmailDto> EmailTemplate(string emailManager)
+        private static Task<SendEmailDto> EmailTemplate(string emailManager, Guid? requestId = null)
         {
             var sendEmailDto = new SendEmailDto();
             var bodyEmail = new StringBuilder();
-            sendEmailDto.RequestId = Guid.NewGuid();
+            sendEmailDto.RequestId = requestId ?? Guid.NewGuid();
             sendEmailDto.ToAdress = emailManager;
             bodyEmail.AppendLine($"<strong>Bạn có 1 yêu cầu cần được Approval.</strong>");
             bodyEmail.AppendLine("</ul>");
-            bodyEmail.AppendLine("<p><a href='http://10.56.1.14/AquaSolution/'>Vào To do list Xem chi tiết </a></p>");
+            var detailUrl = requestId.HasValue && requestId.Value != Guid.Empty
+                ? $"http://aev-internal/itsm/medical-room-request?id={requestId.Value}"
+                : "http://aev-internal/itsm/medical-room-request";
+            bodyEmail.AppendLine($"<p><a href='{detailUrl}'>Vào To do list Xem chi tiết </a></p>");
             bodyEmail.AppendLine("<p>nếu dùng điện thoại thì xoay ngang màn hình</p>");
             sendEmailDto.Body = bodyEmail;
             return Task.FromResult(sendEmailDto);

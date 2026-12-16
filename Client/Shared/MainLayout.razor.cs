@@ -1,9 +1,12 @@
+using AquaSolution.Client.Common;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Menus;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.JSInterop;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -15,13 +18,19 @@ namespace AquaSolution.Client.Shared
         private ClaimsPrincipal user;
         private UserDto? userDto { get; set; }
         [Inject] private HttpClient Http { get; set; } = default!;
+        [Inject] private PermissionService PermissionService { get; set; } = default!;
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        [Inject] private IJSRuntime JS { get; set; } = default!;
         [Inject] NavigationManager NavigationManager { get; set; }
-        private HubConnection? _hubConnection;
+        private IDisposable? _menuRealtimeSub;
         private CurrentUserInfo? CurrentUser;
         [CascadingParameter] private Task<AuthenticationState> authenticationStateTask { get; set; }
         List<MenuDto>? menu = new();
         private System.Timers.Timer? _timer;
         private bool _isSidebarCollapsed = false;
+        private DotNetObjectReference<MainLayout>? _authSyncDotNetRef;
+        private string? _activeToken;
+        private bool _isSyncingAuth = false;
 
         private void ToggleSidebar() => _isSidebarCollapsed = !_isSidebarCollapsed;
 
@@ -31,28 +40,16 @@ namespace AquaSolution.Client.Shared
             _timer.Elapsed += async (_, _) => await CheckTokenExpired();
             _timer.Start();
 
-            _hubConnection = new HubConnectionBuilder()
-                    .WithUrl(NavigationManager.ToAbsoluteUri(NavigationManager.BaseUri + "signalrhub"))
-                    .Build();
-
-            _hubConnection.On("ReloadMenu", async () =>
+            _menuRealtimeSub = Realtime.Subscribe(async () =>
             {
-                var token = await _localStorage.GetItemAsync<string>("authToken");
-                if (string.IsNullOrEmpty(token))
-                {
-                    token = await _sessionStorage.GetItemAsync<string>("authToken");
-                }
+                var token = await GetCurrentStoredTokenAsync();
                 if (!string.IsNullOrEmpty(token))
                 {
-                    try
-                    {
-                        await LoadAuthenticationState();
-                        //Home();
-                        await InvokeAsync(StateHasChanged);
-                    }
-                    catch { }
+                    PermissionService.InvalidateCache();
+                    await LoadAuthenticationState();
+                    await InvokeAsync(StateHasChanged);
                 }
-            });
+            }, ItsmRealtimeTopics.Menus);
             await LoadAuthenticationState();
             Auth.AuthenticationStateChanged += OnAuthenticationStateChanged;
             NavigationManager.LocationChanged += OnLocationChanged;
@@ -108,11 +105,140 @@ namespace AquaSolution.Client.Shared
 
         private async Task LogoutUser()
         {
+            _activeToken = null;
+            PermissionService.InvalidateCache();
+            _ = Realtime.StopAsync();
             await _localStorage.RemoveItemAsync("authToken");
             await _sessionStorage.RemoveItemAsync("authToken");
-            await Http.PostAsync("api/auth/logout", null);
-            //NavigationManager.NavigateTo("/login"); // không reload toàn trang
+            if (Auth is CustomAuthenticationStateProvider customAuth)
+            {
+                customAuth.MarkUserAsLoggedOut();
+            }
             NavigationManager.NavigateTo($"{NavigationManager.BaseUri}login");
+        }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (firstRender)
+            {
+                try
+                {
+                    _authSyncDotNetRef = DotNetObjectReference.Create(this);
+                    await JS.InvokeVoidAsync("authSync.register", _authSyncDotNetRef);
+                }
+                catch { }
+            }
+        }
+
+        private async Task<string?> GetCurrentStoredTokenAsync()
+        {
+            string? token = null;
+            try
+            {
+                token = await _localStorage.GetItemAsync<string>("authToken");
+            }
+            catch
+            {
+                try
+                {
+                    var raw = await JS.InvokeAsync<string?>("localStorage.getItem", "authToken");
+                    token = string.IsNullOrWhiteSpace(raw) ? null : raw.Trim().Trim('"');
+                }
+                catch { }
+            }
+
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                try { await _sessionStorage.SetItemAsync("authToken", token); } catch { }
+                return token;
+            }
+
+            try { return await _sessionStorage.GetItemAsync<string>("authToken"); }
+            catch { return null; }
+        }
+
+        [JSInvokable]
+        public async Task OnBrowserAuthChanged()
+        {
+            if (_isSyncingAuth) return;
+            _isSyncingAuth = true;
+            try
+            {
+                var token = await GetCurrentStoredTokenAsync();
+                if (string.Equals(token, _activeToken, StringComparison.Ordinal))
+                    return;
+
+                var currentUri = NavigationManager.Uri;
+                bool isPublicPage = currentUri.Contains("/login", StringComparison.OrdinalIgnoreCase) ||
+                                    currentUri.Contains("feedback-form", StringComparison.OrdinalIgnoreCase);
+
+                if (string.IsNullOrWhiteSpace(token) || token.Count(c => c == '.') != 2)
+                {
+                    if (CurrentUser != null || !string.IsNullOrWhiteSpace(_activeToken))
+                    {
+                        _activeToken = null;
+                        CurrentUser = null;
+                        userDto = null;
+                        menu = new();
+                        PermissionService.InvalidateCache();
+                        try { await _sessionStorage.RemoveItemAsync("authToken"); } catch { }
+                        if (Auth is CustomAuthenticationStateProvider customAuthOut)
+                        {
+                            customAuthOut.MarkUserAsLoggedOut();
+                        }
+                        if (!isPublicPage)
+                        {
+                            NavigationManager.NavigateTo($"{NavigationManager.BaseUri}login");
+                        }
+                        await InvokeAsync(StateHasChanged);
+                    }
+                    return;
+                }
+
+                JwtSecurityToken jwt;
+                try
+                {
+                    jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+                }
+                catch
+                {
+                    return;
+                }
+
+                if (jwt.ValidTo < DateTime.UtcNow)
+                {
+                    await LogoutUser();
+                    return;
+                }
+
+                var previousUserId = CurrentUser?.UserId ?? Guid.Empty;
+                var newUserIdStr = jwt.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
+                Guid.TryParse(newUserIdStr, out var newUserId);
+
+                PermissionService.InvalidateCache();
+
+                if (previousUserId != Guid.Empty && newUserId != Guid.Empty && previousUserId != newUserId)
+                {
+                    NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+                    return;
+                }
+
+                _activeToken = token;
+                if (Auth is CustomAuthenticationStateProvider customAuthIn)
+                {
+                    var name = jwt.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)?.Value ?? string.Empty;
+                    customAuthIn.MarkUserAsAuthenticated(name, jwt.Claims.ToList());
+                }
+
+                // MarkUserAsAuthenticated kích hoạt OnAuthenticationStateChanged -> tự nạp lại user/menu,
+                // không gọi LoadAuthenticationState() thủ công để tránh gọi API hai lần.
+                await InvokeAsync(StateHasChanged);
+            }
+            catch { }
+            finally
+            {
+                _isSyncingAuth = false;
+            }
         }
 
         private void Home()
@@ -130,7 +256,8 @@ namespace AquaSolution.Client.Shared
 
         private async Task LoadAuthenticationState()
         {
-            var authState = await authenticationStateTask;
+            _activeToken = await GetCurrentStoredTokenAsync();
+            var authState = await Auth.GetAuthenticationStateAsync();
             user = authState.User;
 
             if (user.Identity?.IsAuthenticated == true)
@@ -150,11 +277,14 @@ namespace AquaSolution.Client.Shared
                 try
                 {
                     userDto = await Http.GetFromJsonAsync<UserDto>($"api/user/get-curernUser/{CurrentUser.UserId}");
-                    if (CurrentUser.Roles.Contains("Admin"))
+                    var isAdmin = (userDto?.Roles?.Any(r => string.Equals(r.Name, "Admin", StringComparison.OrdinalIgnoreCase)) ?? false)
+                        || CurrentUser.Roles.Any(r => string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase));
+                    if (isAdmin)
                         menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetAllMenu");
                     else
                         menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetMenu/{userId}");
-                     await _hubConnection.StartAsync();
+
+                    await Realtime.EnsureStartedAsync();
                 }
                 catch { }
             }
@@ -165,10 +295,17 @@ namespace AquaSolution.Client.Shared
         }
         public void Dispose()
         {
+            _menuRealtimeSub?.Dispose();
             Auth.AuthenticationStateChanged -= OnAuthenticationStateChanged;
             NavigationManager.LocationChanged -= OnLocationChanged;
             _timer?.Stop();
             _timer?.Dispose();
+            try
+            {
+                _ = JS.InvokeVoidAsync("authSync.unregister");
+            }
+            catch { }
+            _authSyncDotNetRef?.Dispose();
         }
 
         private string GetLink(string url)

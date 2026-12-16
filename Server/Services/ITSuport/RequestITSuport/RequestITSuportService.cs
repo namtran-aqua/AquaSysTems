@@ -1,4 +1,4 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Data.Data.Entities.Admin;
 using AquaSolution.Data.Data.Entities.RequestITSuports;
 using AquaSolution.Data.Repositories;
@@ -40,7 +40,7 @@ namespace AquaSolution.Server.Services.ITSuport.RequestSuportCategories
         {
             var requestSuport = new RequestSuport
             {
-                Id = Guid.NewGuid(),
+                Id = handleRequestSuportDto.Id != Guid.Empty ? handleRequestSuportDto.Id : Guid.NewGuid(),
                 RequestSuportCategoryId = handleRequestSuportDto.RequestSuportCategoryId,
                 Status = handleRequestSuportDto.Status,
                 RequestBy = handleRequestSuportDto.RequestBy,
@@ -293,6 +293,59 @@ namespace AquaSolution.Server.Services.ITSuport.RequestSuportCategories
                 .ToListAsync();
 
             return new PagedResult<RequestSuportDto> { Items = items, Total = total };
+        }
+
+        public async Task<RequestSuportDto?> GetByIdAsync(Guid id)
+        {
+            var users = _userRepo.Query();
+            var requestSuports = _requestSuportRepo.Query();
+            var categories = _requestSuportCategoryRepo.Query();
+            var departments = _departmentRepo.Query();
+            var factories = _factoryRepo.Query();
+
+            return await (from requestSuport in requestSuports
+                          where requestSuport.Id == id
+                          join created in users on requestSuport.CreatedById equals created.Id
+                          join requestCategory in categories
+                              on requestSuport.RequestSuportCategoryId equals requestCategory.Id
+                          join requestBy in users on requestSuport.RequestBy equals requestBy.Id
+                          join technicial in users on requestSuport.TechnicianId equals technicial.Id
+                              into t
+                          from technicial in t.DefaultIfEmpty()
+                          join department in departments on requestBy.DepartmentId equals department.Id
+                              into d
+                          from department in d.DefaultIfEmpty()
+                          join factory in factories on requestBy.FactoryId equals factory.Id
+                              into f
+                          from factory in f.DefaultIfEmpty()
+                          select new RequestSuportDto
+                          {
+                              Id = requestSuport.Id,
+                              RequestTitle = requestSuport.RequestTitle,
+                              RequestSuportCategoryId = requestSuport.RequestSuportCategoryId,
+                              RequestSuportCategoryName = requestCategory.Name,
+                              Status = requestSuport.Status,
+                              RequestById = requestSuport.RequestBy,
+                              RequestByName = requestBy.FullName,
+                              RequestByEmail = requestBy.Email,
+                              CreatedDate = requestSuport.CreatedDate,
+                              RequestDescription = requestSuport.RequestDescription,
+                              RequestSolution = requestSuport.RequestSolution,
+                              TechnicianId = requestSuport.TechnicianId,
+                              TechnicianName = technicial != null ? technicial.FullName : null,
+                              TechnicianEmail = technicial != null ? technicial.Email : null,
+                              InProgessDate = requestSuport.InProgessDate,
+                              DueDate = requestSuport.DueDate,
+                              ResolveDate = requestSuport.ResolveDate,
+                              CancelDate = requestSuport.CancelDate,
+                              Department = department != null ? department.Name : null,
+                              Factory = factory != null ? $"{factory.Name} - {factory.Code}" : null,
+                              CreatedName = created.FullName,
+                              CreatedEmail = created.Email,
+                              CreatedById = requestSuport.CreatedById,
+                              TicketNumber = requestSuport.TicketNumber,
+                              RequestByWorkDay = requestBy.WorkDayId,
+                          }).FirstOrDefaultAsync();
         }
 
       

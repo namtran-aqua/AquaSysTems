@@ -1,5 +1,7 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Modals.KPI.QuaterCalculated;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.KPI.QuaterCalculated;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -8,11 +10,13 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.KPI.QuaterCalculated
 {
-    public partial class QuaterCalculatedManagement
+    public partial class QuaterCalculatedManagement : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<QuaterCalculatedDto> DataSource = new();
         private Table<QuaterCalculatedDto> tableRef;
         private QuaterCalculatedModal quaterCalculatedModal;
@@ -21,6 +25,16 @@ namespace AquaSolution.Client.Pages.KPI.QuaterCalculated
         protected override async Task OnInitializedAsync()
         {
             await LoadData();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiQuarterCalculated);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

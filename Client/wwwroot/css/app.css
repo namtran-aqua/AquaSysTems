@@ -411,8 +411,7 @@ a, .btn-link {
     gap: 6px;
 }
 
-.main-body .ant-btn-default,
-.main-body button:not([class]) {
+.main-body .ant-btn-default {
     background: #ffffff !important;
     color: var(--primary-blue) !important;
     border: 1px solid var(--input-border) !important;
@@ -429,8 +428,7 @@ a, .btn-link {
     transition: all 0.15s ease;
 }
 
-    .main-body .ant-btn-default:hover:not(:disabled),
-    .main-body button:not([class]):hover:not(:disabled) {
+    .main-body .ant-btn-default:hover:not(:disabled) {
         background: #eff6ff !important;
         border-color: var(--primary-blue) !important;
         color: var(--primary-blue-hover) !important;
@@ -543,6 +541,11 @@ a, .btn-link {
     }
 
 /* Modal đồng bộ */
+.ant-modal {
+    max-width: calc(100vw - 32px) !important;
+    margin-top: 0 !important;
+}
+
 .ant-modal-content {
     border-radius: 12px;
     overflow: hidden;
@@ -559,6 +562,11 @@ a, .btn-link {
     color: #0f172a;
 }
 
+.ant-modal-body {
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+}
+
 .ant-modal-body .mb-3:not(:has(button, a, input, select, .ant-btn, .ant-input, .ant-select, .ant-picker, h1, h2, h3, h4, h5, span)) {
     display: none !important;
 }
@@ -572,6 +580,199 @@ a, .btn-link {
     width: auto !important;
     box-shadow: none !important;
     background: transparent !important;
+}
+
+/* Chống xung đột CSS nội tuyến cũ của các trang chưa refactor hoàn toàn */
+.main-body .itsm-table-fill .ant-table-content,
+.main-body .ant-collapse .ant-table-content {
+    min-height: 0 !important;
+}
+
+.main-body .ant-collapse .ant-table-pagination {
+    position: static !important;
+    width: auto !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+/* Đồng bộ các nút toolbar HTML thô (Search / Reset / Export / Create) trên các trang cũ */
+.main-body .mb-3 button:not(.ant-btn):not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--input-border, #cbd5e1) !important;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.main-body .mb-3 button:not(.ant-btn):not(.btn):hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: var(--primary-blue, #0078d4) !important;
+    color: var(--primary-blue, #0078d4);
+}
+
+.main-body .mb-3 .btn.btn-primary.custom-button-type {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px !important;
+    padding: 0 14px !important;
+    border-radius: 6px !important;
+    background: var(--primary-blue, #0078d4) !important;
+    border-color: var(--primary-blue, #0078d4) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+.main-body .mb-3 .btn.btn-primary.custom-button-type:hover:not(:disabled) {
+    background: var(--primary-blue-hover, #0066b8) !important;
+    border-color: var(--primary-blue-hover, #0066b8) !important;
+}
+
+/* KPI Detail: cố định thanh tiêu đề kỳ & ghim cột đầu tiên (TaskName) khi cuộn ngang */
+.kpi-period-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    margin-bottom: 16px;
+}
+
+.kpi-period-header {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    padding: 10px 14px;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 8px 8px 0 0;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: #0f172a;
+    line-height: 1.4;
+}
+
+.kpi-detail-table-wrap {
+    width: 100%;
+    overflow: visible;
+}
+
+.kpi-detail-table .ant-table-content {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+}
+
+.kpi-detail-table table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    width: max-content;
+    min-width: 100%;
+}
+
+.kpi-detail-table .ant-table-thead > tr > th:first-child,
+.kpi-detail-table .ant-table-tbody > tr > td:first-child {
+    position: sticky !important;
+    left: 0 !important;
+    min-width: 220px;
+    max-width: 280px;
+    white-space: normal;
+    word-break: break-word;
+    border-right: 1px solid #cbd5e1 !important;
+    box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.14);
+}
+
+.kpi-detail-table .ant-table-thead > tr > th:first-child {
+    z-index: 10 !important;
+    background: #f8fafc !important;
+}
+
+.kpi-detail-table .ant-table-tbody > tr > td:first-child {
+    z-index: 4 !important;
+    background: #ffffff !important;
+    font-weight: 500;
+    color: #0f172a;
+}
+
+.kpi-detail-table .ant-table-tbody > tr:hover > td:first-child {
+    background: #f0f9ff !important;
+}
+
+/* Drag & Drop sắp xếp thứ tự KPI Task */
+.kpi-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: grab;
+    color: #64748b;
+    user-select: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.kpi-drag-handle:hover {
+    background-color: #e0f2fe;
+    color: #0284c7;
+}
+
+.kpi-drag-handle:active {
+    cursor: grabbing;
+}
+
+.kpi-drag-grip {
+    flex-shrink: 0;
+    opacity: 0.75;
+}
+
+.kpi-drag-order {
+    min-width: 18px;
+    text-align: right;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.kpi-drag-table tr.kpi-row-dragging > td {
+    opacity: 0.45;
+    background-color: #f8fafc !important;
+}
+
+.kpi-drag-table tr.kpi-drop-before > td {
+    box-shadow: inset 0 2.5px 0 0 #0284c7 !important;
+}
+
+.kpi-drag-table tr.kpi-drop-after > td {
+    box-shadow: inset 0 -2.5px 0 0 #0284c7 !important;
+}
+
+/* Accessibility toàn cục: Focus Ring & Reduced Motion */
+.main-body a:focus-visible,
+.main-body button:focus-visible,
+.main-body .ant-btn:focus-visible,
+.ant-modal button:focus-visible,
+.ant-modal .ant-btn:focus-visible,
+.sidebar-container button:focus-visible,
+.sidebar-container a:focus-visible {
+    outline: 2px solid var(--primary-blue, #0078d4) !important;
+    outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {

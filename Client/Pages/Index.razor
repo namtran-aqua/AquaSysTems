@@ -1081,9 +1081,17 @@
             <div class="home-profile-header">
                 <div class="home-avatar" aria-hidden="true">@GetInitials(userDto?.FullName ?? displayName)</div>
                 <div class="home-profile-title">
-                    <div class="home-profile-name">@(string.IsNullOrWhiteSpace(userDto?.FullName) ? displayName : userDto.FullName)</div>
+                    @{
+                        var userEmail = !string.IsNullOrWhiteSpace(userDto?.Email) ? userDto.Email : CurrentUser?.Email;
+                    }
+                    <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; min-width: 0;">
+                        <div class="home-profile-name" style="flex-shrink: 0;">@(string.IsNullOrWhiteSpace(userDto?.FullName) ? displayName : userDto.FullName)</div>
+                        @if (!string.IsNullOrWhiteSpace(userEmail))
+                        {
+                            <span style="font-size: 11.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;" title="@userEmail">@userEmail</span>
+                        }
+                    </div>
                     <div class="home-profile-sub">
-                        <span class="home-role-badge">@GetPrimaryRoleLabel()</span>
                         <span class="home-status-live">
                             <span class="home-status-dot" aria-hidden="true"></span>
                             <span>Hoạt động</span>

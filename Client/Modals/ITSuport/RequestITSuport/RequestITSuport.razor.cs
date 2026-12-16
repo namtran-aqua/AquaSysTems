@@ -1,4 +1,4 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Common.SendEmailHelper;
 using AquaSolution.Shared.Enum;
@@ -115,6 +115,10 @@ namespace AquaSolution.Client.Modals.ITSuport.RequestITSuport
         {
             if (!IsEdit)
             {
+                if (RequestSuport.Id == Guid.Empty)
+                {
+                    RequestSuport.Id = Guid.NewGuid();
+                }
                 RequestSuport.TechnicianId = RequestSuportCategories.FirstOrDefault(
                  x => x.Id == RequestSuport.RequestSuportCategoryId)?.TechnicianId;
             }
@@ -149,6 +153,7 @@ namespace AquaSolution.Client.Modals.ITSuport.RequestITSuport
                 var requester = ListUser.FirstOrDefault(x => x.Id == data.RequestById);
                 var dataSendEmail = new RequestSuportDto
                 {
+                    Id = data.Id,
                     RequestTitle = data.RequestTitle,
                     TechnicianName = technical != null ? technical.Name : string.Empty,
                     RequestDescription = data.RequestDescription,

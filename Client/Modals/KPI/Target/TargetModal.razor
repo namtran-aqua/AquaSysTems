@@ -1,4 +1,4 @@
-﻿@using AntDesign
+@using AntDesign
 @using AquaSolution.Shared.KPI.Formula;
 @using AquaSolution.Shared.KPI.KPITarget
 @using AquaSolution.Shared.UserManagements
@@ -12,7 +12,7 @@
     </Template>;
 }
 <Modal @bind-Visible="IsModalVisible" Style="z-index: 9999;width:1600px;margin-top:-75px" Draggable="true" Footer="@footer">
-    <div style="width:100%;overflow-x:scroll ;max-height:70vh; ">
+    <div style="width:100%;overflow-x:auto ;max-height:70vh; ">
 
         <Table TItem="TargetDto"
                Title="@User.FullName"

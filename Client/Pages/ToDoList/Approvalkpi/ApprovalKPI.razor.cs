@@ -1,27 +1,29 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.KPI.KPISubmit;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum.KPIType;
 using AquaSolution.Shared.ITSuport.RequestSuport;
 using AquaSolution.Shared.KPI.KPISubmit;
 using AquaSolution.Shared.UserManagements;
 using ICSharpCode.SharpZipLib.Core;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.SignalR.Client;
 using OneOf.Types;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ToDoList.Approvalkpi
 {
-    public partial class ApprovalKPI
+    public partial class ApprovalKPI : IDisposable
     {
         #region Declaration
         private UserDto? CurrenUser { get; set; }
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private List<GroupViewKPIForApproval> _groupedList { get; set; } = new();
         Table<ViewKPITotalScoreDto>? TableRef;
         private ApprovalTaskModal ApprovalTaskModalRef = new();
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
         private HandleApprovalTask HandleApproval = new();
         private Table<ViewKPIForApprovalDto>? _tableRef;
         TableFilter<int?>[] _monthFilter = Array.Empty<TableFilter<int?>>();
@@ -31,29 +33,24 @@ namespace AquaSolution.Client.Pages.ToDoList.Approvalkpi
         {
             await LoadCurrenUser();
             await LoadData();
-            await InitSignalRAsync();
+            InitSignalR();
         }
-        private async Task InitSignalRAsync()
+        private void InitSignalR()
         {
-            try
+            _realtimeSub?.Dispose();
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
-                _hubConnection = new HubConnectionBuilder()
-                    .WithUrl(Navigation.ToAbsoluteUri("signalrhub"))
-                    .Build();
-                _hubConnection.On("ReloadKPIForUserApproval", async () =>
+                await InvokeAsync(async () =>
                 {
-                    await InvokeAsync(async () =>
-                    {
-                        await LoadData();
-                        StateHasChanged();
-                    });
+                    await LoadData();
+                    StateHasChanged();
                 });
-                await _hubConnection.StartAsync();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"SignalR error: {ex.Message}");
-            }
+            }, ItsmRealtimeTopics.KpiApproval);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadCurrenUser()
         {
@@ -90,21 +87,22 @@ namespace AquaSolution.Client.Pages.ToDoList.Approvalkpi
                 {
                     group.Items = data
                         .Where(x => x.EApprovalStatusType == group.ApprovalStatusType)
-                        .OrderByDescending(x => x.Month)
+                        .OrderByDescending(x => x.CreatedDate)
                         .ThenBy(x => x.Step)
                         .ToList();
-                    _monthFilter = group.Items
-                         .Where(x => x.Month !=0)
-                         .Select(x => new TableFilter<int?>
-                         {
-                             Text = $"Month {x.Month}",
-                             Value = x.Month,
-                             Selected = false
-                         })
-                         .GroupBy(f => f.Value)
-                         .Select(g => g.First())
-                         .ToArray();
                 }
+
+                _monthFilter = data
+                    .Select(x => x.Month)
+                    .Distinct()
+                    .OrderBy(m => m)
+                    .Select(m => new TableFilter<int?>
+                    {
+                        Text = m == 0 ? "Năm / Chốt kỳ" : $"Month {m}",
+                        Value = m,
+                        Selected = false
+                    })
+                    .ToArray();
             }
             catch (Exception ex)
             {

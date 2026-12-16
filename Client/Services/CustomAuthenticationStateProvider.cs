@@ -38,7 +38,7 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider
         {
             if (!isPublicPage)
             {
-                _navigation.NavigateTo($"{_navigation.BaseUri}login", forceLoad: false);
+                _navigation.NavigateTo(BuildLoginUrl(currentUri), forceLoad: false);
             }
             return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
         }
@@ -54,7 +54,7 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider
                 await _sessionStorage.RemoveItemAsync("authToken");
                 if (!isPublicPage)
                 {
-                    _navigation.NavigateTo($"{_navigation.BaseUri}login", forceLoad: false);
+                    _navigation.NavigateTo(BuildLoginUrl(currentUri), forceLoad: false);
                 }
                 return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
             }
@@ -70,10 +70,22 @@ public class CustomAuthenticationStateProvider : AuthenticationStateProvider
             await _sessionStorage.RemoveItemAsync("authToken");
             if (!isPublicPage)
             {
-                _navigation.NavigateTo($"{_navigation.BaseUri}login", forceLoad: false);
+                _navigation.NavigateTo(BuildLoginUrl(currentUri), forceLoad: false);
             }
             return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
         }
+    }
+
+    private string BuildLoginUrl(string currentUri)
+    {
+        var relativePath = _navigation.ToBaseRelativePath(currentUri).TrimStart('/');
+        var loginBase = $"{_navigation.BaseUri}login";
+        if (string.IsNullOrWhiteSpace(relativePath) ||
+            relativePath.StartsWith("login", StringComparison.OrdinalIgnoreCase))
+        {
+            return loginBase;
+        }
+        return $"{loginBase}?returnUrl={Uri.EscapeDataString(relativePath)}";
     }
 
     public void MarkUserAsAuthenticated(string username, List<Claim> claims)

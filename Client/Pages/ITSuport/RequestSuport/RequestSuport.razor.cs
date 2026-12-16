@@ -2,25 +2,28 @@ using AntDesign;
 using AntDesign.TableModels;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ITSuport.RequestITSuport;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.ITSuport.Attachments;
 using AquaSolution.Shared.ITSuport.RequestSuport;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.JSInterop;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
 {
-    public partial class RequestSuport
+    public partial class RequestSuport : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
 
         private List<RequestSuportDto> _requestSuportFillter = new();
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
         private List<UserContributerDto> _listTechnician = new();
         private readonly HasPermission _hasPermission = new();
         private RequestITSuportDetailModal _requestItSuportDetailModal = new();
@@ -54,6 +57,8 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
         private int _statResolved = 0;
         private int _statCancel = 0;
         private int _statOnHold = 0;
+        private bool _isReady;
+        private Guid? _openedDeepLinkId;
         #endregion
 
         #region Init
@@ -65,7 +70,6 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
                 CurrenUser = await currenUserClass.LoadCurrenUser();
             }
 
-            await SignalRReload();
             await GetPage();
             await Task.WhenAll(
                 LoadData(),
@@ -74,6 +78,57 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
                 CheckPermission()
             );
             LoadStatusOptions();
+            _isReady = true;
+            StateHasChanged();
+            SignalRReload();
+        }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (_isReady)
+            {
+                await TryOpenDeepLinkAsync();
+            }
+        }
+
+        private async Task TryOpenDeepLinkAsync()
+        {
+            var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+            var query = QueryHelpers.ParseQuery(uri.Query);
+            if (!query.TryGetValue("id", out var idStr) ||
+                !Guid.TryParse(idStr.ToString(), out var targetId) ||
+                targetId == Guid.Empty ||
+                _openedDeepLinkId == targetId)
+            {
+                return;
+            }
+
+            _openedDeepLinkId = targetId;
+
+            var dto = _requestSuportFillter?.FirstOrDefault(x => x.Id == targetId);
+            if (dto == null && Http != null)
+            {
+                try
+                {
+                    var response = await Http.GetAsync($"api/RequestITSuport/get-by-id/{targetId}");
+                    if (response.IsSuccessStatusCode)
+                    {
+                        dto = await response.Content.ReadFromJsonAsync<RequestSuportDto>();
+                    }
+                }
+                catch { }
+            }
+
+            if (dto == null || CurrenUser == null) return;
+
+            var isITOrAdmin = CurrenUser.Roles.Any(x => x.Name == "IT" || x.Name == "Admin");
+            if (!isITOrAdmin && dto.RequestById != CurrenUser.Id && dto.TechnicianId != CurrenUser.Id)
+            {
+                return;
+            }
+
+            await ViewAsync(dto);
+            await InvokeAsync(StateHasChanged);
         }
         private async Task FilterByStatus(string status)
         {
@@ -94,20 +149,20 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
             await LoadData();
             //
         }
-        private async Task SignalRReload()
+        private void SignalRReload()
         {
-            _hubConnection = new HubConnectionBuilder()
-                .WithUrl(Navigation.ToAbsoluteUri(Navigation.BaseUri + "signalrhub"))
-                .Build();
-
-            _hubConnection.On("LoadRequestSuport", async () =>
+            _realtimeSub?.Dispose();
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
                 await LoadData();
                 await LoadStats();
                 await InvokeAsync(StateHasChanged);
-            });
+            }, ItsmRealtimeTopics.ItSupport);
+        }
 
-            await _hubConnection.StartAsync();
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
 
         private async Task GetPage()
@@ -118,12 +173,9 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
 
         private async Task CheckPermission()
         {
-            if (CurrenUser != null)
-            {
-                Created = await PermissionService.HasPermissionAsync(PageId, PermissionActionType.Add);
-                Edit = await PermissionService.HasPermissionAsync(PageId, PermissionActionType.Edit);
-                Delete = await PermissionService.HasPermissionAsync(PageId, PermissionActionType.Delete);
-            }
+            Created = await PermissionService.HasPermissionAsync(PageId, PermissionActionType.Add);
+            Edit = await PermissionService.HasPermissionAsync(PageId, PermissionActionType.Edit);
+            Delete = await PermissionService.HasPermissionAsync(PageId, PermissionActionType.Delete);
         }
         #endregion
 

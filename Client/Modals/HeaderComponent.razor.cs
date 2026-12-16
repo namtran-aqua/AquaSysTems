@@ -1,4 +1,5 @@
 using AntDesign;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.Administration.Users;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
@@ -16,11 +17,12 @@ namespace AquaSolution.Client.Modals
         [Inject] private NavigationManager Navigation { get; set; } = default!;
         [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
         [Inject] private MessageService Message { get; set; } = default!;
+        [Inject] private PermissionService PermissionService { get; set; } = default!;
         private async Task Logout()
         {
             try
             {
-                await Http.PostAsync("api/auth/logout", null);
+                PermissionService.InvalidateCache();
                 await JSRuntime.InvokeVoidAsync("localStorage.removeItem", "authToken");
                 await JSRuntime.InvokeVoidAsync("sessionStorage.removeItem", "authToken");
                 var baseUri = Navigation.BaseUri.TrimEnd('/');

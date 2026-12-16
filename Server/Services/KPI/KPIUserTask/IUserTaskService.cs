@@ -1,4 +1,4 @@
-﻿using AquaSolution.Shared.KPI.KPIMonthlyTarget;
+using AquaSolution.Shared.KPI.KPIMonthlyTarget;
 using AquaSolution.Shared.KPI.UserTask;
 
 namespace AquaSolution.Server.Services.KPI.KPIUserTask
@@ -7,5 +7,6 @@ namespace AquaSolution.Server.Services.KPI.KPIUserTask
     {
         Task<List<UserTaskDto>> GetListByUserIdAsync(Guid userId);
         Task<bool> HandleUserTaskAndTarget(HandleUserTaskAndTargetDto handleUserTaskAndTarget);
+        Task<bool> ReorderUserTasksAsync(ReorderUserTasksDto dto);
     }
 }

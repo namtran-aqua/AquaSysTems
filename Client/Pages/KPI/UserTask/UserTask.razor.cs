@@ -3,6 +3,8 @@ using AquaSolution.Client.Common;
 using AquaSolution.Client.Common.ConvertNumber;
 using AquaSolution.Client.Modals.KPI.Target;
 using AquaSolution.Client.Modals.KPI.UserTask;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.Enum.KPIType;
@@ -16,17 +18,17 @@ using AquaSolution.Shared.Position;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.SignalR.Client;
 using System.Net.Http.Json;
 
 
 namespace AquaSolution.Client.Pages.KPI.UserTask
 {
-    public partial class UserTask
+    public partial class UserTask : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private List<UserDto> users = new();
         private List<UserDto> userFilter = new();
         private UserTaskModal _userTaskModal = new();
@@ -39,7 +41,8 @@ namespace AquaSolution.Client.Pages.KPI.UserTask
         public bool Loading { get; set; }
         private bool TaskManagement { get; set; } = false;
         private bool IsLock { get; set; }
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
+        private IDisposable? _lockSub;
         #endregion
 
         #region Innit
@@ -53,15 +56,20 @@ namespace AquaSolution.Client.Pages.KPI.UserTask
             await CheckLock();
             await LoadData();
             await LoadDataFilterAsync();
-            await ReloadIsLock();
+            InitSignalR();
         }
 
-        private async Task ReloadIsLock()
+        private void InitSignalR()
         {
-            _hubConnection = new HubConnectionBuilder()
-                .WithUrl(Navigation.ToAbsoluteUri(Navigation.BaseUri + "signalrhub"))
-                .Build();
-            _hubConnection.On<Guid>("IsLockSystem", async pageId =>
+            _realtimeSub?.Dispose();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiUserTask);
+
+            _lockSub?.Dispose();
+            _lockSub = Realtime.SubscribeLockSystem(async pageId =>
             {
                 if (pageId == PageId)
                 {
@@ -69,7 +77,12 @@ namespace AquaSolution.Client.Pages.KPI.UserTask
                     await InvokeAsync(StateHasChanged);
                 }
             });
-            await _hubConnection.StartAsync();
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
+            _lockSub?.Dispose();
         }
 
         private async Task GetPage()
@@ -109,7 +122,7 @@ namespace AquaSolution.Client.Pages.KPI.UserTask
                 Loading = true;
                 StateHasChanged();
                 var data = await Http.GetFromJsonAsync<List<UserDto>>("api/user/get-all");
-                var result = data.Where(x => x.IsActive == true && x.PositionId != null).ToList();
+                var result = data.Where(x => x.IsActive == true && x.HaveKPI && x.PositionId != null).ToList();
 
                 foreach (var user in result)
                 {

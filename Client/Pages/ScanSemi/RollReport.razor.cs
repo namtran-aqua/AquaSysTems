@@ -1,22 +1,24 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Common.ExcelHelper;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.SemiReport;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.JSInterop;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ScanSemi
 {
-    public partial class RollReport: IAsyncDisposable
+    public partial class RollReport : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private List<RollReportDto>? _roll = new();
         private List<RollReportDto>? _rollFilter = new();
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
         [Inject] NavigationManager NavigationManager { get; set; }
         private bool _isLoading = true;
         private bool _isInitialized;
@@ -29,37 +31,21 @@ namespace AquaSolution.Client.Pages.ScanSemi
             _isInitialized = true;
 
             await LoadData();
-            await SignalRReload();
+            SignalRReload();
         }
-        private async Task SignalRReload()
+        private void SignalRReload()
         {
-            if (_hubConnection == null)
-            {
-                _hubConnection = new HubConnectionBuilder()
-                    .WithUrl(NavigationManager.ToAbsoluteUri("signalrhub"))
-                    .WithAutomaticReconnect()
-                    .Build();
-
-                await _hubConnection.StartAsync();
-            }
-
-            _hubConnection.Remove("LoadRollReport");
-
-            _hubConnection.On("LoadRollReport", async () =>
+            _realtimeSub?.Dispose();
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
                 await LoadData();
                 await Search();
                 await InvokeAsync(StateHasChanged);
-            });
+            }, ItsmRealtimeTopics.RollReport);
         }
-        public async ValueTask DisposeAsync()
+        public void Dispose()
         {
-            if (_hubConnection != null)
-            {
-                await _hubConnection.StopAsync();
-                await _hubConnection.DisposeAsync();
-                _hubConnection = null;
-            }
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

@@ -9,6 +9,7 @@ namespace AquaSolution.Server.Services.Administration.UserService
     public interface IUserService
     {
         Task<LoginResponse?> LoginAsync(LoginRequest loginRequest);
+        Task<UserPermissionSummaryDto> GetUserPermissionsAsync(Guid userId);
         Task<UserDto?> GetCurrentUserAsync(Guid userId);
         Task<List<UserDto?>> GetAllUser();
         Task LogoutAsync();

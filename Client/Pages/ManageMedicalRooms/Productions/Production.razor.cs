@@ -1,5 +1,6 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ManageMedicalRooms.Products;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.ManageMedicalRooms.Products;
@@ -9,10 +10,12 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ManageMedicalRooms.Productions
 {
-    public partial class Production
+    public partial class Production : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<ProductDto> _products = new List<ProductDto>();
         private ProductModal ProductModal =new ProductModal();
         private HasPermission hasPermission = new();
@@ -28,6 +31,12 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.Productions
         {
             await LoadData();
             await CheckPermission();
+            _realtimeSub = Realtime.Subscribe(LoadData, ItsmRealtimeTopics.MedicalProduct);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

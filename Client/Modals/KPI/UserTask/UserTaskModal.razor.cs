@@ -9,7 +9,7 @@ using System.Runtime.CompilerServices;
 
 namespace AquaSolution.Client.Modals.KPI.UserTask
 {
-    public partial class UserTaskModal
+    public partial class UserTaskModal : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
@@ -17,6 +17,8 @@ namespace AquaSolution.Client.Modals.KPI.UserTask
         private List<KPITaskDto> ListTaskAll = new();
 
         private bool IsModalVisible = false;
+        private bool isReordering = false;
+        private DotNetObjectReference<UserTaskModal>? _dotNetRef;
         [Parameter]public UserDto? CurrenUser { get; set; }
         private UserDto User { get; set; }
         private AddTaskByUserModal _addTaskByUserModal = new();
@@ -59,6 +61,70 @@ namespace AquaSolution.Client.Modals.KPI.UserTask
         {
             IsModalVisible = false;
             StateHasChanged();
+        }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (IsModalVisible && DataSource != null && DataSource.Count > 1)
+            {
+                _dotNetRef ??= DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("kpiTableDrag.init", "#kpi-usertask-drag-table", _dotNetRef);
+            }
+        }
+
+        public void Dispose()
+        {
+            _dotNetRef?.Dispose();
+        }
+
+        [JSInvokable]
+        public async Task OnTaskReordered(int fromIndex, int toIndex)
+        {
+            if (isReordering || User == null || User.Id == Guid.Empty) return;
+            if (fromIndex < 0 || fromIndex >= DataSource.Count || toIndex < 0 || toIndex >= DataSource.Count || fromIndex == toIndex) return;
+
+            var previousOrder = DataSource.ToList();
+            isReordering = true;
+            try
+            {
+                var moved = DataSource[fromIndex];
+                DataSource.RemoveAt(fromIndex);
+                DataSource.Insert(toIndex, moved);
+                DataSource = DataSource.ToList();
+
+                var items = DataSource
+                    .Select((x, i) => new UserTaskOrderItemDto { TaskId = x.Id, Index = i + 1 })
+                    .ToList();
+
+                foreach (var orderItem in items)
+                {
+                    var ut = UserTasks.FirstOrDefault(u => u.KPITaskId == orderItem.TaskId);
+                    if (ut != null) ut.Index = orderItem.Index;
+                }
+
+                var payload = new ReorderUserTasksDto
+                {
+                    UserId = User.Id,
+                    Items = items
+                };
+
+                var response = await Http.PutAsJsonAsync("api/UserTask/reorder", payload);
+                if (!response.IsSuccessStatusCode)
+                {
+                    DataSource = previousOrder;
+                    await Message.Error("Không thể lưu thứ tự hiển thị.");
+                }
+            }
+            catch
+            {
+                DataSource = previousOrder;
+                await Message.Error("Không thể lưu thứ tự hiển thị.");
+            }
+            finally
+            {
+                isReordering = false;
+                await InvokeAsync(StateHasChanged);
+            }
         }
         private async Task ViewAsync(KPITaskDto kPITask)
         {

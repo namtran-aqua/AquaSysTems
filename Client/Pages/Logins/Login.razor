@@ -5,6 +5,7 @@
 @using AquaService.Shared.AuthModels
 @using System.IdentityModel.Tokens.Jwt
 @inject IMessageService Message
+<PageTitle>Login - AQUA ITSM</PageTitle>
 
 <style>
     @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -23,7 +24,7 @@
     /* ===== LEFT PANEL - BRANDING ===== */
     .login-branding {
         flex: 1.2;
-        background: linear-gradient(135deg, #0041C2 0%, #0066CC 30%, #0088CC 60%, #00A5A8 100%);
+        background: linear-gradient(135deg, #0353a4 0%, #0078d4 52%, #0ea5e9 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -219,14 +220,14 @@
     }
 
     .input-group-custom input:focus {
-        border-color: #4364F7;
+        border-color: #0078d4;
         background: #fff;
-        box-shadow: 0 0 0 3px rgba(67, 100, 247, 0.12);
+        box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.14);
     }
 
     .input-group-custom input:focus ~ .input-icon,
     .input-group-custom input:focus + .input-icon {
-        color: #4364F7;
+        color: #0078d4;
     }
 
     .toggle-password {
@@ -246,7 +247,7 @@
     }
 
     .toggle-password:hover {
-        color: #4364F7;
+        color: #0078d4;
     }
 
     /* Button */
@@ -255,7 +256,7 @@
         height: 50px;
         border: none;
         border-radius: 12px;
-        background: linear-gradient(135deg, #0052D4 0%, #4364F7 50%, #00A5A8 100%);
+        background: linear-gradient(135deg, #0a84db 0%, #0078d4 100%);
         color: white;
         font-size: 16px;
         font-weight: 600;
@@ -263,7 +264,7 @@
         cursor: pointer;
         letter-spacing: 0.5px;
         transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(0, 82, 212, 0.3);
+        box-shadow: 0 4px 15px rgba(0, 120, 212, 0.28);
         margin-top: 8px;
         position: relative;
         overflow: hidden;
@@ -282,7 +283,7 @@
 
     .btn-login:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 25px rgba(0, 82, 212, 0.4);
+        box-shadow: 0 6px 25px rgba(0, 120, 212, 0.36);
     }
 
     .btn-login:hover::before {
@@ -356,6 +357,17 @@
 
         .login-form-container {
             padding: 30px 24px;
+        }
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .login-branding::before,
+        .particle,
+        .deco-circle {
+            animation: none !important;
+        }
+        .btn-login,
+        .input-group-custom input {
+            transition: none !important;
         }
     }
 </style>
@@ -438,7 +450,7 @@
                 </div>
 
                 <div style="text-align: right">
-                    <a @onclick="GoToForgotPassword" style="color: #4364F7; font-size: 13px; cursor: pointer; text-decoration: none; font-weight: 500;">Forgot Password?</a>
+                    <a @onclick="GoToForgotPassword" style="color: #0078d4; font-size: 13px; cursor: pointer; text-decoration: none; font-weight: 500;">Forgot Password?</a>
                 </div>
 
                 @* Sign In Button *@

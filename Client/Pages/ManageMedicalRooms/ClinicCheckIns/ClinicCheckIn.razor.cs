@@ -1,6 +1,8 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ManageMedicalRooms.Treatments;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.ITSuport.RequestSuport;
 using AquaSolution.Shared.ManageMedicalRooms.RequestClinics;
@@ -8,15 +10,15 @@ using AquaSolution.Shared.ManageMedicalRooms.Treatments;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.SignalR.Client;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ManageMedicalRooms.ClinicCheckIns
 {
-    public partial class ClinicCheckIn
+    public partial class ClinicCheckIn : IDisposable
     {
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private List<MyRequestClinicDto> RequestClinicUser { get; set; } = new List<MyRequestClinicDto>();
         private List<MyRequestClinicDto> FilterRequestClinicUser { get; set; } = new List<MyRequestClinicDto>();
 
@@ -25,7 +27,7 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.ClinicCheckIns
         private UserDto CurrenUser { get; set; }
         private Treatment treatment { get; set; }
         private DetailTreatmentModal DetailTreatmentModal { get; set; }
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
         private List<UserDto> users = new();
         [Inject] NavigationManager NavigationManager { get; set; }
         #endregion
@@ -34,19 +36,20 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.ClinicCheckIns
         {
             var CurrenUserClass = new CurrenUser(Http, AuthStateProvider);
             CurrenUser = await CurrenUserClass.LoadCurrenUser();
-            _hubConnection = new HubConnectionBuilder()
-             .WithUrl(NavigationManager.ToAbsoluteUri(NavigationManager.BaseUri + "signalrhub"))
-            .Build();
-            _hubConnection.On("LoadRequestClinic", async () =>
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
                 await LoadData();
                 await Search();
-                StateHasChanged();
-            });
-            await _hubConnection.StartAsync();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.RequestClinic);
             await LoadData();
             await LoadEnum();
             await CheckPermission();
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

@@ -1,4 +1,4 @@
-﻿@page "/result-kpi"
+@page "/result-kpi"
 @using AquaSolution.Client.Common
 @using AquaSolution.Client.Modals.KPI.KPISubmit
 @using AquaSolution.Shared.KPI.Result;
@@ -65,9 +65,40 @@
             }
     </style>
     <div style="display: flex;  align-items: center; margin-bottom: 10px; ">
-        <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;margin-left:5px">
-            <Input Placeholder="WorkDayId" Value="@WorkDayId" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="WorkDayIdInputChanged" />
-            <Input Placeholder="Full Name" Value="@FullName" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="FullNameInputChanged" />
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;margin-left:5px">
+            <Input Placeholder="WorkDayId" Value="@WorkDayId" style="margin-left:2px;width:160px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="WorkDayIdInputChanged" />
+            <Input Placeholder="Full Name" Value="@FullName" style="margin-left:2px;width:180px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="FullNameInputChanged" />
+            <Select TItem="PeriodSelectOption<int?>"
+                    TItemValue="int?"
+                    DataSource="@_yearOptions"
+                    @bind-Value="@SelectedYear"
+                    ItemValue="x => x.Value"
+                    ItemLabel="x => x.Label"
+                    AllowClear="true"
+                    Placeholder="Tất cả năm"
+                    OnSelectedItemChanged="_ => ApplyFilters()"
+                    Style="width: 120px;" />
+            <Select TItem="PeriodSelectOption<string>"
+                    TItemValue="string"
+                    DataSource="@_periodTypeOptions"
+                    @bind-Value="@SelectedPeriodType"
+                    ItemValue="x => x.Value"
+                    ItemLabel="x => x.Label"
+                    OnSelectedItemChanged="_ => OnPeriodTypeChanged()"
+                    Style="width: 165px;" />
+            @if (SelectedPeriodType == "MONTH" || SelectedPeriodType == "QUARTER" || SelectedPeriodType == "HALFYEAR")
+            {
+                <Select TItem="PeriodSelectOption<int?>"
+                        TItemValue="int?"
+                        DataSource="@_periodValueOptions"
+                        @bind-Value="@SelectedPeriodValue"
+                        ItemValue="x => x.Value"
+                        ItemLabel="x => x.Label"
+                        AllowClear="true"
+                        Placeholder="@GetPeriodValuePlaceholder()"
+                        OnSelectedItemChanged="_ => ApplyFilters()"
+                        Style="width: 140px;" />
+            }
             <button @onclick="Search" style="border-color:#fff">
                 <Icon Type="search" />Search
             </button>
@@ -82,25 +113,6 @@
     </div>
 
 </div>
-<script>
-    window.saveAsFile = async function (filename, bytesBase64) {
-        const byteCharacters = atob(bytesBase64);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-            byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        const blob = new Blob([byteArray], {
-            type: "application/vnd.ms-excel"
-        });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = filename;
-        link.click();
-        URL.revokeObjectURL(link.href);
-    }
-
-</script>
 <div class="itsm-table-fill">
     <Table PageSize="20" TItem="ViewResultKpiDto"
            Size="TableSize.Small"
@@ -145,11 +157,22 @@
             <PropertyColumn HeaderStyle="text-align: center;" Title="Month" Property="c => c.Month" Filters="_monthFilter"></PropertyColumn>
             <PropertyColumn HeaderStyle="text-align: center;" Title="Quarter" Property="c => c.Quarter" Filters="_quaterFilter"></PropertyColumn>
             <PropertyColumn HeaderStyle="text-align: center;" Title="HalfYear" Property="c => c.HalfYear" Filters="_halfYearFilter"></PropertyColumn>
-            <PropertyColumn HeaderStyle="text-align: center;" Title="Year" Property="c => c.Year" Filters="_yearFilter"></PropertyColumn>
+            <PropertyColumn HeaderStyle="text-align: center;" Width="115px" Title="Year" Property="c => c.Year" Filters="_yearFilter">
+                <Template>
+                    @if (!row.Month.HasValue && !row.Quarter.HasValue && !row.HalfYear.HasValue)
+                    {
+                        <Tag Color="@("purple")">Cả năm @row.Year</Tag>
+                    }
+                    else
+                    {
+                        <span>@row.Year</span>
+                    }
+                </Template>
+            </PropertyColumn>
             <PropertyColumn HeaderStyle="text-align: center;" Format="0.####" Title="KPIScore" Property="c => c.KPIScore"></PropertyColumn>
             <PropertyColumn HeaderStyle="text-align: center;" Format="0.####" Title="KeyTaskScore" Property="c => c.KeyTaskScore"></PropertyColumn>
             <PropertyColumn HeaderStyle="text-align: center;" Format="0.####" Title="OMGScore" Property="c => c.OMGScore"></PropertyColumn>
-            <PropertyColumn HeaderStyle="text-align: center;" Format="0.####" Title="TotalScroe" Property="c => c.TotalScroe"></PropertyColumn>
+            <PropertyColumn HeaderStyle="text-align: center;" Format="0.####" Title="Total Score" Property="c => c.TotalScroe"></PropertyColumn>
 
         </ColumnDefinitions>
     </Table>

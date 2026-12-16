@@ -1,20 +1,22 @@
-﻿using AquaSolution.Client.Common;
+using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ManageMedicalRooms.RequestClinics;
+using AquaSolution.Client.Services;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.ManageMedicalRooms.RequestClinics;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.WebUtilities;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.ToDoList.MedicalRoomRequest
 {
-    public partial class MedicalRoomRequest
+    public partial class MedicalRoomRequest : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
         private string Title { get; set; } = string.Empty;
         private List<MyRequestClinicDto> MyRequestClinicData { get; set; } = new List<MyRequestClinicDto>();
         private HasPermission hasPermission = new();
@@ -24,26 +26,59 @@ namespace AquaSolution.Client.Pages.ToDoList.MedicalRoomRequest
         private UserDto CurrenUser { get; set; }
         private MyRequestClinicModal myRequestClinicModal { get; set; }
         private RequestClinicDetailModal requestClinicDetailModal { get; set; }
-        private HubConnection? _hubConnection;
+        private IDisposable? _realtimeSub;
         [Inject] NavigationManager NavigationManager { get; set; }
         private List<UserDto> users = new();
+        private bool _isReady;
+        private Guid? _openedDeepLinkId;
         #endregion
         #region Innit
         protected override async Task OnInitializedAsync()
         {
             var CurrenUserClass = new CurrenUser(Http, AuthStateProvider);
             CurrenUser = await CurrenUserClass.LoadCurrenUser();
-            _hubConnection = new HubConnectionBuilder()
-             .WithUrl(NavigationManager.ToAbsoluteUri(NavigationManager.BaseUri + "signalrhub"))
-            .Build();
-            _hubConnection.On("LoadRequestClinic", async () =>
+            _realtimeSub = Realtime.Subscribe(async () =>
             {
                 await LoadData();
-                StateHasChanged();
-            });
-            await _hubConnection.StartAsync();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.RequestClinic);
             await LoadData();
             await CheckPermission();
+            _isReady = true;
+        }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (_isReady)
+            {
+                await TryOpenDeepLinkAsync();
+            }
+        }
+
+        private async Task TryOpenDeepLinkAsync()
+        {
+            var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+            var query = QueryHelpers.ParseQuery(uri.Query);
+            if (!query.TryGetValue("id", out var idStr) ||
+                !Guid.TryParse(idStr.ToString(), out var targetId) ||
+                targetId == Guid.Empty ||
+                _openedDeepLinkId == targetId)
+            {
+                return;
+            }
+
+            _openedDeepLinkId = targetId;
+
+            var target = MyRequestClinicData?.FirstOrDefault(x => x.Id == targetId);
+            if (target == null) return;
+
+            await View(target);
+            await InvokeAsync(StateHasChanged);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

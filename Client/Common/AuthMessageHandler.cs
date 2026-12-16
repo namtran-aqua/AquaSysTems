@@ -42,7 +42,7 @@ public class AuthMessageHandler : DelegatingHandler
         {
             await _localStorage.RemoveItemAsync("authToken");
             await _sessionStorage.RemoveItemAsync("authToken");
-            _navigation.NavigateTo("/logout", forceLoad: true); // Redirect để xóa token và chuyển về login
+            _navigation.NavigateTo($"{_navigation.BaseUri}login", forceLoad: true);
         }
 
         return response;

@@ -15,7 +15,7 @@
     <link href="AquaSolution.Client.styles.css" rel="stylesheet" />
     <link href="_content/AntDesign/css/ant-design-blazor.css" rel="stylesheet" />
     <link href="_content/AntDesign.ProLayout/css/ant-design-pro-layout-blazor.css" rel="stylesheet" />
-    <link href="css/app.css?v=20261209-6" rel="stylesheet" />
+    <link href="css/app.css?v=20261216-3" rel="stylesheet" />
 
     <style>
         html, body {
@@ -63,6 +63,9 @@
 
     <!-- Zoom -->
     <script src="js/zoom-handler.js"></script>
+
+    <!-- Đồng bộ đăng nhập ITSM <-> InternalPortal -->
+    <script src="js/auth-sync.js?v=1.1"></script>
 
     <!-- ✅ Chart.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -112,6 +115,171 @@
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+        };
+    </script>
+
+    <!-- Auto-close AntDesign Action Popovers after selecting an action -->
+    <script>
+        (function () {
+            document.addEventListener('click', function (e) {
+                var target = e.target;
+                if (!target || !target.closest) return;
+
+                var btn = target.closest('.ant-popover-inner-content button, .ant-popover-inner-content a');
+                if (!btn) return;
+
+                var popover = btn.closest('.ant-popover');
+                if (!popover) return;
+
+                var isInsidePopconfirm = popover.classList.contains('ant-popconfirm') || !!popover.querySelector('.ant-popover-message');
+
+                setTimeout(function () {
+                    try {
+                        // Keep nested Popconfirm (e.g., FlowApprovalScrap) open when triggered from inside an Actions Popover
+                        if (!isInsidePopconfirm) {
+                            var openPopconfirm = document.querySelector('.ant-popover.ant-popconfirm:not(.ant-popover-hidden), .ant-popover:not(.ant-popover-hidden) .ant-popover-message');
+                            if (openPopconfirm) return;
+                        }
+
+                        var stillOpen = document.querySelector('.ant-popover:not(.ant-popover-hidden)');
+                        if (!stillOpen) return;
+
+                        var opts = { bubbles: true, cancelable: true, view: window };
+                        document.body.dispatchEvent(new MouseEvent('mousedown', opts));
+                        document.body.dispatchEvent(new MouseEvent('mouseup', opts));
+                        document.body.dispatchEvent(new MouseEvent('click', opts));
+                    } catch (_) { }
+                }, 60);
+            }, false);
+        })();
+    </script>
+
+    <!-- Drag & Drop row reordering for KPI task tables -->
+    <script>
+        window.kpiTableDrag = {
+            init: function (selector, dotNetRef) {
+                var container = document.querySelector(selector);
+                if (!container) return;
+
+                container._kpiDragDotNet = dotNetRef;
+                if (container._kpiDragInitialized) return;
+                container._kpiDragInitialized = true;
+
+                var clearDropIndicators = function () {
+                    var rows = container.querySelectorAll('tr.kpi-drop-before, tr.kpi-drop-after, tr.kpi-row-dragging');
+                    for (var i = 0; i < rows.length; i++) {
+                        rows[i].classList.remove('kpi-drop-before', 'kpi-drop-after', 'kpi-row-dragging');
+                    }
+                };
+
+                var disarmRow = function () {
+                    if (container._dragArmedRow) {
+                        container._dragArmedRow.removeAttribute('draggable');
+                        container._dragArmedRow = null;
+                    }
+                };
+
+                container.addEventListener('mousedown', function (e) {
+                    var handle = e.target && e.target.closest ? e.target.closest('.kpi-drag-handle') : null;
+                    if (!handle) {
+                        disarmRow();
+                        return;
+                    }
+                    var tr = handle.closest('tr');
+                    if (!tr) return;
+                    disarmRow();
+                    tr.setAttribute('draggable', 'true');
+                    container._dragArmedRow = tr;
+                });
+
+                window.addEventListener('mouseup', function () {
+                    if (container._dragFromIndex == null) {
+                        disarmRow();
+                    }
+                });
+
+                container.addEventListener('dragstart', function (e) {
+                    var tr = e.target && e.target.closest ? e.target.closest('tr') : null;
+                    if (!tr || tr !== container._dragArmedRow) {
+                        e.preventDefault();
+                        return;
+                    }
+                    var handle = tr.querySelector('.kpi-drag-handle');
+                    if (!handle) {
+                        e.preventDefault();
+                        return;
+                    }
+                    var fromIndex = parseInt(handle.getAttribute('data-row-index'), 10);
+                    if (isNaN(fromIndex)) {
+                        e.preventDefault();
+                        return;
+                    }
+                    container._dragFromIndex = fromIndex;
+                    container._dragOverIndex = null;
+                    container._dragInsertAfter = false;
+                    if (e.dataTransfer) {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(fromIndex));
+                    }
+                    tr.classList.add('kpi-row-dragging');
+                });
+
+                container.addEventListener('dragover', function (e) {
+                    if (container._dragFromIndex == null) return;
+                    var targetTr = e.target && e.target.closest ? e.target.closest('tbody tr') : null;
+                    if (!targetTr || targetTr.classList.contains('ant-table-measure-row')) return;
+                    var handle = targetTr.querySelector('.kpi-drag-handle');
+                    if (!handle) return;
+
+                    e.preventDefault();
+                    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+
+                    var overIndex = parseInt(handle.getAttribute('data-row-index'), 10);
+                    if (isNaN(overIndex)) return;
+
+                    var rect = targetTr.getBoundingClientRect();
+                    var isAfter = (e.clientY - rect.top) > (rect.height / 2);
+
+                    var prev = container.querySelectorAll('tr.kpi-drop-before, tr.kpi-drop-after');
+                    for (var i = 0; i < prev.length; i++) {
+                        prev[i].classList.remove('kpi-drop-before', 'kpi-drop-after');
+                    }
+                    targetTr.classList.add(isAfter ? 'kpi-drop-after' : 'kpi-drop-before');
+
+                    container._dragOverIndex = overIndex;
+                    container._dragInsertAfter = isAfter;
+                });
+
+                container.addEventListener('drop', function (e) {
+                    if (container._dragFromIndex == null) return;
+                    e.preventDefault();
+
+                    var fromIndex = container._dragFromIndex;
+                    var overIndex = container._dragOverIndex;
+                    var isAfter = container._dragInsertAfter;
+
+                    clearDropIndicators();
+                    disarmRow();
+                    container._dragFromIndex = null;
+                    container._dragOverIndex = null;
+
+                    if (overIndex == null || isNaN(overIndex)) return;
+
+                    var targetIndex = isAfter ? overIndex + 1 : overIndex;
+                    if (fromIndex < targetIndex) targetIndex -= 1;
+
+                    if (targetIndex !== fromIndex && container._kpiDragDotNet) {
+                        container._kpiDragDotNet.invokeMethodAsync('OnTaskReordered', fromIndex, targetIndex);
+                    }
+                });
+
+                container.addEventListener('dragend', function () {
+                    clearDropIndicators();
+                    disarmRow();
+                    container._dragFromIndex = null;
+                    container._dragOverIndex = null;
+                });
+            }
         };
     </script>
 

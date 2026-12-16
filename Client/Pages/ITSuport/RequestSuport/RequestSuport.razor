@@ -206,28 +206,64 @@
             padding: 0 7px !important;
             height: 26px !important;
         }
+
+        .its-table-wrap .ant-table table {
+            table-layout: fixed;
+            width: 100%;
+            min-width: 1280px;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+        }
+
+        .its-table-wrap .ant-table-thead > tr > th:last-child,
+        .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row) > td:last-child {
+            position: sticky !important;
+            right: 0 !important;
+            width: 120px !important;
+            min-width: 120px !important;
+            max-width: 120px !important;
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            text-align: center !important;
+            box-shadow: -3px 0 8px -2px rgba(15, 23, 42, 0.1) !important;
+        }
+
+        .its-table-wrap .ant-table-thead > tr > th:last-child {
+            z-index: 16 !important;
+            background-color: #f8fafc !important;
+        }
+
+        .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row) > td:last-child {
+            z-index: 5 !important;
+            background-color: #ffffff;
+        }
+
+        .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row):hover > td:last-child {
+            background-color: #f1f5f9 !important;
+        }
+
+        .its-action-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .its-action-group .ant-btn,
+        .its-action-group .btn-custom {
+            width: 28px !important;
+            min-width: 28px !important;
+            height: 28px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
     </style>
 
     <div class="its-header-bar">
-    <!-- Header -->
-    <div class="its-header">
-        <div class="its-header-left">
-            <div class="its-header-icon">
-                <Icon Type="customer-service" Theme="IconThemeType.Outline" />
-            </div>
-            <h3>IT Support requests</h3>
-        </div>
-       @*  @if (Created)
-        {
-            <Button Type="ButtonType.Primary"
-                    Shape="ButtonShape.Round"
-                    OnClick="CreatedAsync"
-                    Style="display:flex;align-items:center;gap:5px;font-weight:500;">
-                <Icon Type="plus" /> New ticket
-            </Button>
-        } *@
-    </div>
-
     <!-- Stats -->
     <div class="its-stats">
         <div class="its-stat-card" @onclick='() => FilterByStatus("Total")'>
@@ -372,7 +408,7 @@
                OnChange="OnTableChange">
             <ColumnDefinitions Context="row">
 
-                <PropertyColumn Width="120" Title="Ticket code" Property="c => c.TicketCode">
+                <PropertyColumn Width="105px" Title="Ticket code" Property="c => c.TicketCode">
                     <Template>
                         <span style="font-family:monospace;font-size:12px;color:#595959;">
                             @row.TicketCode
@@ -380,7 +416,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="220" Title="Title" Property="c => c.RequestTitle">
+                <PropertyColumn Title="Title" Property="c => c.RequestTitle">
                     <Template>
                         <a href="javascript:void(0);" @onclick="() => ViewAsync(row)"
                            style="color:#1677ff;font-weight:500;">
@@ -389,7 +425,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="130" Title="Status" Property="c => c.Status">
+                <PropertyColumn Width="120px" Title="Status" Property="c => c.Status">
                     <Template>
                         @{
                             string color = "", bgColor = "";
@@ -414,7 +450,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="160" Title="Requested by" Property="c => c.RequestByName">
+                <PropertyColumn Width="190px" Title="Requested by" Property="c => c.RequestByName">
                     <Template>
                         <div class="user-cell">
                             <span style="font-size:13px;">@row.RequestByName</span>
@@ -422,7 +458,7 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="160" Title="Technician" Property="c => c.TechnicianName">
+                <PropertyColumn Width="190px" Title="Technician" Property="c => c.TechnicianName">
                     <Template>
                         @if (string.IsNullOrWhiteSpace(row.TechnicianName))
                         {
@@ -437,15 +473,15 @@
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="140" Title="Category" Property="c => c.RequestSuportCategoryName" />
+                <PropertyColumn Width="130px" Title="Category" Property="c => c.RequestSuportCategoryName" />
 
-                <PropertyColumn Width="115" Title="Created date" Property="c => c.CreatedDate" Format="dd/MM/yyyy HH:mm" />
+                <PropertyColumn Width="145px" Title="Created date" Property="c => c.CreatedDate" Format="dd/MM/yyyy HH:mm" />
 
                 <Column Fixed="ColumnFixPlacement.Right"
                         TData="RequestSuportDto"
-                        Width="80"
+                        Width="120px"
+                        Align="ColumnAlign.Center"
                         Context="row"
-                        
                         Title="Actions">
                     <Template>
                         @{
@@ -457,7 +493,7 @@
                             : disable3;
                         }
 
-                        <Space Style="gap: 4px">
+                        <div class="its-action-group">
                             <Button Type="ButtonType.Default"
                                     Size="ButtonSize.Small"
                                     Class="btn-custom"
@@ -486,7 +522,7 @@
                                     <Icon Type="delete" />
                                 </Button>
                             }
-                        </Space>
+                        </div>
                     </Template>
                 </Column>
 

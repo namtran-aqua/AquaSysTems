@@ -1,4 +1,6 @@
 using AquaSolution.Client.Common;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Imgs;
 using AquaSolution.Shared.KPI.IndexWeight;
 using AquaSolution.Shared.UserManagements;
@@ -9,7 +11,7 @@ using System.Runtime.CompilerServices;
 
 namespace AquaSolution.Client.Pages.ImgManagements
 {
-    public partial class ImgManagement
+    public partial class ImgManagement : IDisposable
     {
         #region Declaration
         private UserDto? CurrenUser { get; set; }
@@ -17,6 +19,8 @@ namespace AquaSolution.Client.Pages.ImgManagements
         private List<UserContributerDto> Contributors = new();
         private bool Loading { get; set; }
         [Inject] private HttpClient? Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         #endregion
 
         #region Image Preview State
@@ -98,6 +102,16 @@ namespace AquaSolution.Client.Pages.ImgManagements
         {
             await GetCurrentUser();
             await GetIMG();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await GetIMG();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.ImgManagement);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
 
         protected override async Task OnAfterRenderAsync(bool firstRender)

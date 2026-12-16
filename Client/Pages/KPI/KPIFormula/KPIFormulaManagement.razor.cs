@@ -1,5 +1,7 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Client.Modals.KPI.Formula;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.KPI.Formula;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -9,11 +11,13 @@ using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Pages.KPI.KPIFormula
 {
-    public partial class KPIFormulaManagement
+    public partial class KPIFormulaManagement : IDisposable
     {
 
         #region Declaration
         [Inject] private HttpClient Http { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<FormulaDto> DataSource = new();
         private Table<FormulaDto> tableRef;
         private FormulaModal formulaModal;
@@ -22,6 +26,16 @@ namespace AquaSolution.Client.Pages.KPI.KPIFormula
         protected override async Task OnInitializedAsync()
         {
             await LoadData();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadData();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.KpiFormula);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadData()
         {

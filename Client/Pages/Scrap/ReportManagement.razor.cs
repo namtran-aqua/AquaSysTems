@@ -1,5 +1,7 @@
 using AntDesign;
 using AquaSolution.Client.Common;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Enum.Scrap;
 using AquaSolution.Shared.Factory;
 using AquaSolution.Shared.ReportDto;
@@ -17,6 +19,8 @@ namespace AquaSolution.Client.Pages.Scrap
         [Inject] private HttpClient Http { get; set; } = default!;
         [Inject] private IJSRuntime JS { get; set; } = default!;
         [Inject] private IMessageService Message { get; set; } = default!;
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private bool IsAdmin;
         private UserDto? CurrenUser { get; set; }
         // ─── Filter state ─────────────────────────────────────────────────────
@@ -78,6 +82,13 @@ namespace AquaSolution.Client.Pages.Scrap
             {
                 await LoadReportAsync();
             }
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                if (_filter.FactoryId != null || IsAdmin)
+                {
+                    await LoadReportAsync();
+                }
+            }, ItsmRealtimeTopics.ScrapReport);
         }
 
 
@@ -288,6 +299,7 @@ namespace AquaSolution.Client.Pages.Scrap
 
         public async ValueTask DisposeAsync()
         {
+            _realtimeSub?.Dispose();
             try { await JS.InvokeVoidAsync("destroyAllCharts"); } catch { }
         }
     }

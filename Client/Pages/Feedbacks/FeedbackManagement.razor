@@ -2,13 +2,17 @@
 @page "/itsm/feedback-management"
 
 @using AntDesign
+@using AquaSolution.Client.Services
+@using AquaSolution.Shared.CommonDto
 @using AquaSolution.Shared.Enum
 @using AquaSolution.Shared.Feedbacks
 @using Microsoft.JSInterop
+@implements IDisposable
 @inject HttpClient Http
 @inject IMessageService Message
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject ItsmRealtimeClientService Realtime
 
 <PageTitle>Quản Lý Ý Kiến & Đóng Góp - Admin</PageTitle>
 
@@ -480,6 +484,7 @@
     private bool isSyncing = false;
     private DateTime? lastSyncTime;
     private string lastSyncMessage = "";
+    private IDisposable? _realtimeSub;
 
     protected override async Task OnInitializedAsync()
     {
@@ -488,6 +493,17 @@
         await LoadSyncStatus();
         await LoadStats();
         await LoadData(1);
+        _realtimeSub = Realtime.Subscribe(async () =>
+        {
+            await LoadSyncStatus();
+            await LoadData(filter.PageIndex);
+            await InvokeAsync(StateHasChanged);
+        }, ItsmRealtimeTopics.Feedback);
+    }
+
+    public void Dispose()
+    {
+        _realtimeSub?.Dispose();
     }
 
     private async Task LoadStats()

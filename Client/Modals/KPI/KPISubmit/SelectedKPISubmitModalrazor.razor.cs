@@ -6,15 +6,17 @@ using AquaSolution.Shared.KPI.CeilingLevel;
 using AquaSolution.Shared.KPI.DealineManagement;
 using AquaSolution.Shared.KPI.IndexWeight;
 using AquaSolution.Shared.KPI.KPISubmit;
+using AquaSolution.Shared.KPI.UserTask;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.JSInterop;
 using NPOI.SS.Formula.Functions;
 using System.Net.Http.Json;
 
 namespace AquaSolution.Client.Modals.KPI.KPISubmit
 {
-    public partial class SelectedKPISubmitModalrazor
+    public partial class SelectedKPISubmitModalrazor : IDisposable
     {
         #region DECLARATION
 
@@ -28,6 +30,8 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
 
         private bool IsInputActual { get; set; }
         private bool HandleButtonClicked { get; set; }
+        private bool isReordering { get; set; }
+        private DotNetObjectReference<SelectedKPISubmitModalrazor>? _dotNetRef;
 
         private UserDto CurrenUser = new();
         private DealineManagementDto KPIPeriodSubmit { get; set; }
@@ -131,11 +135,88 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 $"api/kpisubmit/get-kpi-submit/{CurrenUser.Id}/{year}/{month}")
                 ?? new();
         }
+
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            if (IsModalVisible && IsInputActual && activeTabKey == "1" && HandleActualDto != null && HandleActualDto.Count > 1)
+            {
+                _dotNetRef ??= DotNetObjectReference.Create(this);
+                await JSRuntime.InvokeVoidAsync("kpiTableDrag.init", "#kpi-submit-drag-table", _dotNetRef);
+            }
+        }
+
+        public void Dispose()
+        {
+            _dotNetRef?.Dispose();
+        }
+
+        [JSInvokable]
+        public async Task OnTaskReordered(int fromIndex, int toIndex)
+        {
+            if (isReordering || CurrenUser == null || CurrenUser.Id == Guid.Empty) return;
+            if (fromIndex < 0 || fromIndex >= HandleActualDto.Count || toIndex < 0 || toIndex >= HandleActualDto.Count || fromIndex == toIndex) return;
+
+            var previousOrder = HandleActualDto.ToList();
+            isReordering = true;
+            try
+            {
+                var moved = HandleActualDto[fromIndex];
+                HandleActualDto.RemoveAt(fromIndex);
+                HandleActualDto.Insert(toIndex, moved);
+                for (int i = 0; i < HandleActualDto.Count; i++)
+                {
+                    HandleActualDto[i].Index = i + 1;
+                }
+                HandleActualDto = HandleActualDto.ToList();
+
+                var payload = new ReorderUserTasksDto
+                {
+                    UserId = CurrenUser.Id,
+                    Items = HandleActualDto
+                        .Select((x, i) => new UserTaskOrderItemDto { TaskId = x.TaskId, Index = i + 1 })
+                        .ToList()
+                };
+
+                var response = await Http.PutAsJsonAsync("api/UserTask/reorder", payload);
+                if (!response.IsSuccessStatusCode)
+                {
+                    for (int i = 0; i < previousOrder.Count; i++)
+                    {
+                        previousOrder[i].Index = i + 1;
+                    }
+                    HandleActualDto = previousOrder;
+                    await Message.Error("Không thể lưu thứ tự hiển thị.");
+                }
+            }
+            catch
+            {
+                for (int i = 0; i < previousOrder.Count; i++)
+                {
+                    previousOrder[i].Index = i + 1;
+                }
+                HandleActualDto = previousOrder;
+                await Message.Error("Không thể lưu thứ tự hiển thị.");
+            }
+            finally
+            {
+                isReordering = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
         bool isCalculating;
         private async Task ActionTab()
         {
             if (activeTabKey == "1")
             {
+                var missingActuals = HandleActualDto.Where(x => !x.ActualValue.HasValue).ToList();
+                if (missingActuals.Any())
+                {
+                    var sampleNames = string.Join(", ", missingActuals.Take(3).Select(x => x.TaskName));
+                    var moreText = missingActuals.Count > 3 ? $" và {missingActuals.Count - 3} chỉ tiêu khác" : string.Empty;
+                    await Message.Warning($"Vui lòng nhập đầy đủ giá trị Actual (nếu bằng 0 vẫn cần nhập 0) cho {missingActuals.Count} chỉ tiêu: {sampleNames}{moreText}.");
+                    return;
+                }
+
                 isCalculating = true;
                 activeTabKey = "2";
                 TitleButton = "⟵ Back";
@@ -192,6 +273,12 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 return;
             }
 
+            if (HandleActualDto.Any(x => !x.ActualValue.HasValue))
+            {
+                await Message.Warning("Vui lòng nhập đầy đủ giá trị Actual (kể cả giá trị 0) trước khi nộp.");
+                return;
+            }
+
             HandleButtonClicked = true;
 
             var confirm = await MessageBox.Confirm(Modal, "Are you sure you want to submit?");
@@ -224,7 +311,7 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             {
                 KPIFormulaType.KF1 => target == 0 ? 0 : actual / target,
                 KPIFormulaType.KF2 => target == 0 ? 0 : 2 - (actual / target),
-                KPIFormulaType.KF3 => target > 0 ? actual / target : 2 - (actual / target),
+                KPIFormulaType.KF3 => target == 0 ? 0 : (target > 0 ? actual / target : 2 - (actual / target)),
                 KPIFormulaType.KF4 => actual > target ? 0 : 1,
                 _ => 0
             };
@@ -706,15 +793,29 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
             {
                 // KỊCH BẢN 1: Đủ 12 tháng làm việc VÀ KHÔNG thay đổi nhiệm vụ (IsChangeTask = false)
                 var allYearActuals = new List<HandleActualDto>();
+                var failedMonths = new List<int>();
                 for (int m = 1; m <= 11; m++)
                 {
                     var details = await SafeGetFromJsonAsync<List<HandleActualDto>>(
                         $"api/kpiSubmit/get-result-detail-by-momth/{CurrenUser.Id}/{year}/{m}");
-                    if (details != null && details.Any())
+                    if (details == null || !details.Any())
+                    {
+                        failedMonths.Add(m);
+                    }
+                    else
                     {
                         allYearActuals.AddRange(details);
                     }
                 }
+
+                if (failedMonths.Any())
+                {
+                    IsYearIneligible = true;
+                    YearIneligibleMessage = $"Không thể tải đủ dữ liệu chi tiết các tháng: {string.Join(", ", failedMonths.Select(m => "Tháng " + m))}. Vui lòng kiểm tra kết nối mạng và thử lại.";
+                    await Message.Error(YearIneligibleMessage);
+                    return;
+                }
+
                 var month12Details = handleKPISubmit.HandleActual.Where(x => x.Month == 12).ToList();
                 allYearActuals.AddRange(month12Details);
 
@@ -725,16 +826,29 @@ namespace AquaSolution.Client.Modals.KPI.KPISubmit
                 // KỊCH BẢN 2: Có tháng miễn KPI thực tế HOẶC IsChangeTask = true -> Trung bình cộng điểm ĐÃ CẮT TRẦN của các tháng có KPI thực tế
                 var approvedPoints = new List<decimal>();
                 var monthsToFetch = precheck.ApprovedMonths ?? new List<int>();
+                var failedMonths = new List<int>();
 
                 foreach (var m in monthsToFetch)
                 {
                     var totals = await SafeGetFromJsonAsync<List<KPITotalScoreDto>>(
                         $"api/kpiSubmit/get-result-total-score-by-month/{CurrenUser.Id}/{year}/{m}");
                     var item = totals?.OrderByDescending(x => x.CreatedDate).FirstOrDefault();
-                    if (item != null)
+                    if (item == null)
+                    {
+                        failedMonths.Add(m);
+                    }
+                    else
                     {
                         approvedPoints.Add(item.TotaleScore);
                     }
+                }
+
+                if (failedMonths.Any())
+                {
+                    IsYearIneligible = true;
+                    YearIneligibleMessage = $"Không thể tải điểm tổng của các tháng: {string.Join(", ", failedMonths.Select(m => "Tháng " + m))}. Vui lòng kiểm tra kết nối mạng và thử lại.";
+                    await Message.Error(YearIneligibleMessage);
+                    return;
                 }
 
                 var m12 = handleKPISubmit.KPITotalScore.FirstOrDefault(x => x.Month == 12);

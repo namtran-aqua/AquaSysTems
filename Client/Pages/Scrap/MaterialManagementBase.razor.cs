@@ -1,6 +1,8 @@
 using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Client.Modals.ScrapManagement.Materials;
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Departments;
 using AquaSolution.Shared.Enum.Scrap;
 using AquaSolution.Shared.Factory;
@@ -18,7 +20,7 @@ using System.Net.Http.Json;
 using System.Threading.Tasks;
 namespace AquaSolution.Client.Pages.Scrap
 {
-    public partial class MaterialManagementBase
+    public partial class MaterialManagementBase : IDisposable
     {
         [Parameter] public bool IsBomOnly { get; set; } = true;
 
@@ -30,6 +32,8 @@ namespace AquaSolution.Client.Pages.Scrap
         public HttpClient Http { get; set; }
         [Inject]
         public IMessageService Message { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
         private List<MaterialDto> AllMaterials { get; set; } = new List<MaterialDto>();
         private MaterialModal _materialModal;
         private DetailMaterialModal _detailMaterialModal;
@@ -45,6 +49,16 @@ namespace AquaSolution.Client.Pages.Scrap
             var currenUserClass = new CurrenUser(Http, AuthStateProvider);
             CurrenUser = await currenUserClass.LoadCurrenUser();
             await LoadAllMaterials();
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadAllMaterials();
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.ScrapMaterial);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
         private async Task LoadAllMaterials()
         {

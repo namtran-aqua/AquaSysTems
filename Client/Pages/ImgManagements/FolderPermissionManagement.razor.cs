@@ -1,3 +1,5 @@
+using AquaSolution.Client.Services;
+using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Imgs;
 using AquaSolution.Shared.UserManagements;
 using Microsoft.AspNetCore.Components;
@@ -17,10 +19,12 @@ namespace AquaSolution.Client.Pages.ImgManagements
         public string Name { get; set; }
     }
 
-    public partial class FolderPermissionManagement
+    public partial class FolderPermissionManagement : IDisposable
     {
         [Inject] public HttpClient Http { get; set; }
         [Inject] public MessageService Message { get; set; }
+        [Inject] private ItsmRealtimeClientService Realtime { get; set; } = default!;
+        private IDisposable? _realtimeSub;
 
         private List<UserDto> allUsers = new();
         private List<FolderItem> foldersList = new();
@@ -98,6 +102,24 @@ namespace AquaSolution.Client.Pages.ImgManagements
             {
                 loading = false;
             }
+
+            _realtimeSub = Realtime.Subscribe(async () =>
+            {
+                await LoadAllPermissions();
+                foreach (var f in foldersList)
+                {
+                    if (folderPermissionsMap.TryGetValue(f.Id, out var permIds))
+                        selectedUsersMap[f.Id] = allUsers.Where(u => permIds.Contains(u.WorkDayId)).ToList();
+                    else
+                        selectedUsersMap[f.Id] = new List<UserDto>();
+                }
+                await InvokeAsync(StateHasChanged);
+            }, ItsmRealtimeTopics.FolderPermission);
+        }
+
+        public void Dispose()
+        {
+            _realtimeSub?.Dispose();
         }
 
         private async Task LoadUsers()
