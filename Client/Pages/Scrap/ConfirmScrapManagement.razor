@@ -12,32 +12,24 @@
 <PageTitle>Confirm Scrap</PageTitle>
 
 <style>
-    .fix-table-header table { border-collapse: collapse; }
-    .fix-table-header table thead th {
-        position: sticky !important;
-        z-index: 8 !important;
-        top: 0;
-        background-color: #fff;
-    }
-    .ant-table-content { min-height: unset !important; }
     .group-header {
         display: flex;
         align-items: center;
         gap: 8px;
         padding: 10px 16px;
-        background: #fafafa;
+        background: #F8FAFC;
         cursor: pointer;
         user-select: none;
-        border-bottom: 1px solid #f0f0f0;
+        border-bottom: 1px solid #E2E8F0;
     }
-    .group-header:hover { background: #f0f5ff; }
+    .group-header:hover { background: #F0F9FF; }
     .group-wrapper {
         margin-bottom: 10px;
-        border: 1px solid #e8e8e8;
-        border-radius: 6px;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
         overflow: hidden;
     }
-</style>
+    </style>
 
 <div class="mb-3">
     <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
@@ -121,7 +113,7 @@
                                         var (color, text) = row.Status switch
                                         {
                                             StatusScrap.WaitingForConfirmation => ("#fa8c16", "Waiting for Confirmation"),
-                                            StatusScrap.WaitingForApproval     => ("#1677ff", "Waiting for Approval"),
+                                            StatusScrap.WaitingForApproval     => ("#0284C7", "Waiting for Approval"),
                                             StatusScrap.Approved               => ("#52c41a", "Approved"),
                                             StatusScrap.Done                   => ("#722ed1", "Done"),
                                             StatusScrap.Rejected               => ("#ff4d4f", "Rejected"),
@@ -134,7 +126,7 @@
 
                             <Column TData="string" Title="Total Amount" Width="130px">
                                 <Template>
-                                    <span style="font-weight:500; color:#1677ff;">
+                                    <span style="font-weight:500; color:#0284C7;">
                                         @(row.TotalAmount?.ToString("N2") ?? "—") kg
                                     </span>
                                 </Template>
@@ -157,7 +149,7 @@
                                             var (cc, ct) = row.ConfirmationStatusType switch
                                             {
                                                 ConfirmationStatusType.Received      => ("#52c41a", "Received"),
-                                                ConfirmationStatusType.Overreceived  => ("#1677ff", "Over received"),
+                                                ConfirmationStatusType.Overreceived  => ("#0284C7", "Over received"),
                                                 ConfirmationStatusType.Underreceived => ("#faad14", "Under received"),
                                                 _                                    => ("#d9d9d9", "—")
                                             };

@@ -1,4 +1,4 @@
-﻿@page "/report-pcb"
+@page "/report-pcb"
 @using AntDesign
 @inject IJSRuntime JS
 @inject ModalService modal
@@ -7,63 +7,14 @@
 @using AquaSolution.Shared.SemiReport
 <PageTitle>PcbReport</PageTitle>
 <div class="mb-3">
-    <style>
-        .custom-button-type {
-            height: 30px;
-            font-size: 12px;
-        }
-
-        .fix-table-header table {
-            border-collapse: collapse;
-        }
-
-            .fix-table-header table thead th {
-                position: sticky !important;
-                z-index: 8 !important;
-                top: 0;
-                background-color: #fff;
-            }
-
-        .ant-table-content {
-            min-height: 65vh !important;
-        }
-
-        .ant-table-pagination {
-            position: fixed;
-            bottom: 0;
-            width: 100%;
-            z-index: 999;
-            background: white;
-            padding: 8px;
-            text-align: center;
-            box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.1);
-            background: transparent !important;
-        }
-
-
-
-        .custom-label {
-            background-color: #007bff;
-            color: white;
-            padding: 8px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            display: inline-block;
-            text-align: center;
-        }
-
-            .custom-label:hover {
-                background-color: #0056b3;
-            }
-    </style>
     <div style="display: flex;  align-items: center; margin-bottom: 10px;">
 
         <!-- #region Search -->
         <Input Placeholder="PcbCode" Value="@PcbCode" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="PcbCodeInputChanged" />
         <Input Placeholder="IntermediateCode" Value="@IntermediateCode" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="IntermediateCodeInputChanged" />
-        <button @onclick="Search" style="margin-left:5px;border-color:#fff"><Icon Type="search" /> Search</button>
-        <button @onclick="Reset" style="margin-left:5px;border-color:#fff"><Icon Type="undo" /> Reset</button>
-        <button @onclick="ExportExcel" style="margin-left:5px;border-color:#fff"><Icon Type="file-excel" /> Export Excel</button>
+        <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px"><Icon Type="search" /> Search</button>
+        <button @onclick="Reset" style="margin-left:5px"><Icon Type="undo" /> Reset</button>
+        <button @onclick="ExportExcel" class="itsm-btn-excel" style="margin-left:5px"><Icon Type="file-excel" /> Export Excel</button>
     </div>
     <!-- #endregion -->
 

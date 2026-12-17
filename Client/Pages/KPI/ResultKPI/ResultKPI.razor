@@ -16,54 +16,6 @@
 @using AntDesign
 <PageTitle>Result Kpi</PageTitle>
 <div class="mb-3">
-    <style>
-        .custom-button-type {
-            height: 30px;
-            font-size: 12px;
-        }
-
-        .fix-table-header table {
-            border-collapse: collapse;
-        }
-
-            .fix-table-header table thead th {
-                position: sticky !important;
-                z-index: 8 !important;
-                top: 0;
-                background-color: #fff;
-            }
-
-        .ant-table-content {
-            min-height: 65vh !important;
-        }
-
-        .ant-table-pagination {
-            position: fixed;
-            bottom: 0;
-            width: 100%;
-            z-index: 999;
-            background: white;
-            padding: 8px;
-            text-align: center;
-            box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.1);
-            background: transparent !important;
-        }
-
-
-
-        .custom-label {
-            background-color: #007bff;
-            color: white;
-            padding: 8px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            display: inline-block;
-        }
-
-            .custom-label:hover {
-                background-color: #0056b3;
-            }
-    </style>
     <div style="display: flex;  align-items: center; margin-bottom: 10px; ">
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;margin-left:5px">
             <Input Placeholder="WorkDayId" Value="@WorkDayId" style="margin-left:2px;width:160px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="WorkDayIdInputChanged" />
@@ -99,14 +51,14 @@
                         OnSelectedItemChanged="_ => ApplyFilters()"
                         Style="width: 140px;" />
             }
-            <button @onclick="Search" style="border-color:#fff">
+            <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px">
                 <Icon Type="search" />Search
             </button>
 
-            <button @onclick="Reset" style="border-color:#fff">
+            <button @onclick="Reset" style="margin-left:5px">
                 <Icon Type="undo" />Reset
             </button>
-            <button @onclick="ExportExcel" style="border-color:#fff">
+            <button @onclick="ExportExcel" class="itsm-btn-excel" style="margin-left:5px">
                 <Icon Type="file-excel" /> Export Excel
             </button>
         </div>

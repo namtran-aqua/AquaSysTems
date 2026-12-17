@@ -1,39 +1,125 @@
-﻿@page "/menu-management"
+@page "/menu-management"
 @inject HttpClient HttpClient
+@using AquaSolution.Client.Components.Common
 @using AquaSolution.Client.Modals.Administration
+@using AquaSolution.Shared.Menus
 @using AquaSolution.Shared.Pages
 @using AntDesign
 <PageTitle>Menus - Pages</PageTitle>
-    <div class="mb-3">
-        <style>
-            .custom-button-type {
-                height: 30px;
-                font-size: 12px;
-            }
-        </style>
-        <button @onclick="CreatedMenu" class="btn btn-primary custom-button-type">
-            <Icon Type="plus" />Created Menu
-        </button>
-
-
+<div class="mb-3">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+            <Button Type="ButtonType.Primary" OnClick="CreatedMenu">
+                <Icon Type="plus" /> Create Menu
+            </Button>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <Button Type="@(_statusFilter == "ALL" ? ButtonType.Primary : ButtonType.Default)"
+                    OnClick="@(() => _statusFilter = "ALL")">
+                Tất cả (@(Menus?.Count ?? 0))
+            </Button>
+            <Button Type="@(_statusFilter == "ACTIVE" ? ButtonType.Primary : ButtonType.Default)"
+                    OnClick="@(() => _statusFilter = "ACTIVE")">
+                Đang hiện (@(Menus?.Count(m => m.IsActive) ?? 0))
+            </Button>
+            <Button Type="@(_statusFilter == "HIDDEN" ? ButtonType.Primary : ButtonType.Default)"
+                    OnClick="@(() => _statusFilter = "HIDDEN")">
+                Đã ẩn (@(Menus?.Count(m => !m.IsActive) ?? 0))
+            </Button>
+        </div>
     </div>
-    <div class="itsm-table-fill">
-        <Collapse>
-            @foreach (var menu in Menus)
-            {
-                <Panel Header="@menu.Name" Key="@menu.Id.ToString()">
-                    <button class="btn btn-primary custom-button-type" @onclick="@(async () => await CreatedPage(menu))"> 
-                        <i class="fas fa-plus"></i>Created Pages</button>
+</div>
+<div class="itsm-table-fill">
+    <Collapse>
+        @foreach (var menu in FilteredMenus)
+        {
+            <Panel Key="@menu.Id.ToString()">
+                <HeaderTemplate>
+                    <div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;opacity:@(menu.IsActive ? "1" : "0.6");">
+                        <span style="width:26px;height:26px;border-radius:7px;background:#E0F2FE;color:#0068BD;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <ItsmIcon Type="@(string.IsNullOrWhiteSpace(menu.Icon) ? "appstore" : menu.Icon)" Style="font-size:14px;" />
+                        </span>
+                        <span style="font-weight:600;color:@(menu.IsActive ? "#0F172A" : "#64748B");text-decoration:@(menu.IsActive ? "none" : "line-through");">
+                            @menu.Name
+                        </span>
+                        <Tag Color="@("blue")" Style="margin:0;">Order: @menu.Order</Tag>
+                        @if (!menu.IsActive)
+                        {
+                            <Tag Color="@("default")" Style="margin:0;">Đã ẩn</Tag>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(menu.Icon))
+                        {
+                            <span style="font-size:12px;color:#64748B;">icon: @menu.Icon</span>
+                        }
+                        <span style="font-size:12px;color:#64748B;">(@(menu.Pages?.Count ?? 0) pages)</span>
+                    </div>
+                </HeaderTemplate>
+                <ExtraTemplate>
+                    <div @onclick:stopPropagation="true" style="display:inline-flex;align-items:center;gap:8px;">
+                        <Switch Checked="@menu.IsActive"
+                                CheckedChildren="Hiện"
+                                UnCheckedChildren="Ẩn"
+                                Loading="@_togglingMenuIds.Contains(menu.Id)"
+                                OnChange="@((bool val) => ToggleMenuActiveAsync(menu, val))" />
+                        <Button Size="ButtonSize.Small" Type="ButtonType.Default" OnClick="@(() => EditMenu(menu))">
+                            <Icon Type="edit" /> Edit Menu
+                        </Button>
+                        <Button Size="ButtonSize.Small" Type="ButtonType.Primary" OnClick="@(() => CreatedPage(menu))">
+                            <Icon Type="plus" /> Add Page
+                        </Button>
+                    </div>
+                </ExtraTemplate>
+                <ChildContent>
                     <Table TItem="PageDto" DataSource="@menu.Pages" HidePagination Size="TableSize.Small">
                         <ChildContent Context="p">
-                            <PropertyColumn Title="PageName" Width="250" Property="c => c.Name"></PropertyColumn>
-                            <PropertyColumn Title="URL" Width="300" Property="c => c.Url"></PropertyColumn>
+                            <PropertyColumn Title="Order" Width="75" Align="ColumnAlign.Center" Property="c => c.Order"></PropertyColumn>
+                            <Column TData="PageDto" Title="Icon" Width="190" Context="p">
+                                <Template>
+                                    @if (string.IsNullOrWhiteSpace(p.Icon))
+                                    {
+                                        <span style="color:#94A3B8;">-</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="display:inline-flex;align-items:center;gap:8px;color:#334155;">
+                                            <ItsmIcon Type="@p.Icon" Style="font-size:15px;color:#0284C7;" />
+                                            <span style="font-size:12px;color:#64748B;">@p.Icon</span>
+                                        </span>
+                                    }
+                                </Template>
+                            </Column>
+                            <PropertyColumn Title="PageName" Width="210" Property="c => c.Name"></PropertyColumn>
+                            <PropertyColumn Title="URL" Width="230" Property="c => c.Url">
+                                <Template>
+                                    <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;color:#475569;">@p.Url</span>
+                                </Template>
+                            </PropertyColumn>
                             <PropertyColumn Title="Permission" Width="auto" Property="c => c.JoinPermissions"></PropertyColumn>
+                            <Column TData="PageDto" Title="Hiển thị" Width="105" Align="ColumnAlign.Center" Context="p">
+                                <Template>
+                                    <Switch Checked="@p.IsActive"
+                                            CheckedChildren="Hiện"
+                                            UnCheckedChildren="Ẩn"
+                                            Loading="@_togglingPageIds.Contains(p.Id)"
+                                            OnChange="@((bool val) => TogglePageActiveAsync(p, val))" />
+                                </Template>
+                            </Column>
+                            <Column TData="PageDto" Title="Actions" Width="80" Align="ColumnAlign.Center" Context="p">
+                                <Template>
+                                    <Button Type="ButtonType.Primary"
+                                            Size="ButtonSize.Small"
+                                            Class="btn-custom"
+                                            OnClick="@(() => EditPage(p, menu.Id))">
+                                        <Icon Type="edit" />
+                                    </Button>
+                                </Template>
+                            </Column>
                         </ChildContent>
                     </Table>
-                </Panel>
-            }
-        </Collapse>
-    </div>
+                </ChildContent>
+            </Panel>
+        }
+    </Collapse>
+</div>
 <CreatedMenuModal OnSave="LoadMenu" @ref="createdMenuModal"></CreatedMenuModal>
 <CreatedPagesModal OnSave="LoadMenu" @ref="createdPagesModal"></CreatedPagesModal>

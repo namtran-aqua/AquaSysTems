@@ -1,5 +1,6 @@
 @page "/"
 @using AntDesign
+@using AquaSolution.Client.Components.Common
 @using AquaSolution.Shared.Menus
 @using AquaSolution.Shared.Pages
 @using AquaSolution.Shared.UserManagements
@@ -38,9 +39,9 @@
         overflow: hidden;
         border-radius: 16px;
         padding: 24px 28px;
-        background: linear-gradient(135deg, #0353a4 0%, #0078d4 52%, #0ea5e9 100%);
+        background: linear-gradient(135deg, #0A3A82 0%, #0F56B3 55%, #1D74D6 100%);
         color: #ffffff;
-        box-shadow: 0 10px 28px rgba(0, 120, 212, 0.22);
+        box-shadow: 0 10px 28px rgba(10, 58, 130, 0.24);
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -190,7 +191,7 @@
     }
 
     .home-search-clear:focus-visible {
-        outline: 2px solid #0078d4;
+        outline: 2px solid #0068BD;
         outline-offset: 1px;
     }
 
@@ -259,7 +260,7 @@
         font-size: 11px;
         font-weight: 600;
         background: #eff6ff;
-        color: #0078d4;
+        color: #0068BD;
         border: 1px solid #bfdbfe;
     }
 
@@ -340,7 +341,7 @@
     .home-stat-num {
         font-size: 16px;
         font-weight: 700;
-        color: #0078d4;
+        color: #0068BD;
         font-variant-numeric: tabular-nums;
     }
 
@@ -419,19 +420,19 @@
 
     .home-pill-btn:hover {
         border-color: #93c5fd;
-        color: #0078d4;
+        color: #0068BD;
         background: #f8fafc;
     }
 
     .home-pill-btn.active {
-        background: #0078d4;
-        border-color: #0078d4;
+        background: #0068BD;
+        border-color: #0068BD;
         color: #ffffff;
         box-shadow: 0 3px 10px rgba(0, 120, 212, 0.22);
     }
 
     .home-pill-btn:focus-visible {
-        outline: 2px solid #0078d4;
+        outline: 2px solid #0068BD;
         outline-offset: 2px;
     }
 
@@ -530,7 +531,7 @@
         border-radius: 8px;
         border: 1px solid #bfdbfe;
         background: #eff6ff;
-        color: #0078d4;
+        color: #0068BD;
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
@@ -538,13 +539,13 @@
     }
 
     .home-show-all-btn:hover {
-        background: #0078d4;
+        background: #0068BD;
         color: #ffffff;
-        border-color: #0078d4;
+        border-color: #0068BD;
     }
 
     .home-show-all-btn:focus-visible {
-        outline: 2px solid #0078d4;
+        outline: 2px solid #0068BD;
         outline-offset: 2px;
     }
 
@@ -640,12 +641,12 @@
     }
 
     .home-portal-more:hover {
-        color: #0078d4;
+        color: #0068BD;
         background: #eff6ff;
     }
 
     .home-portal-more:focus-visible {
-        outline: 2px solid #0078d4;
+        outline: 2px solid #0068BD;
         outline-offset: 1px;
     }
 
@@ -670,13 +671,13 @@
     }
 
     .home-portal-link:hover {
-        color: #0078d4;
+        color: #0068BD;
         background: #f8fafc;
         text-decoration: none;
     }
 
     .home-portal-link:focus-visible {
-        outline: 2px solid #0078d4;
+        outline: 2px solid #0068BD;
         outline-offset: 1px;
     }
 
@@ -690,7 +691,7 @@
     }
 
     .home-portal-link:hover .home-portal-dot {
-        background: #0078d4;
+        background: #0068BD;
     }
 
     .home-portal-link-text {
@@ -745,7 +746,7 @@
     }
 
     .home-page-tile-link:focus-visible {
-        outline: 2px solid #0078d4;
+        outline: 2px solid #0068BD;
         outline-offset: -2px;
         border-radius: 9px;
     }
@@ -780,7 +781,7 @@
     }
 
     .home-page-tile:hover .home-tile-name {
-        color: #0078d4;
+        color: #0068BD;
     }
 
     .home-tile-meta {
@@ -832,7 +833,7 @@
     }
 
     .home-pin-btn:focus-visible {
-        outline: 2px solid #0078d4;
+        outline: 2px solid #0068BD;
         outline-offset: 1px;
     }
 
@@ -846,7 +847,7 @@
     }
 
     .home-page-tile:hover .home-tile-arrow {
-        color: #0078d4;
+        color: #0068BD;
         transform: translateX(2px);
     }
 
@@ -1204,7 +1205,7 @@
                             class="home-pill-btn @(isActive ? "active" : "")"
                             aria-pressed="@isActive"
                             @onclick="() => SelectMenu(m.Id)">
-                        <span aria-hidden="true"><Icon Type="@GetMenuIcon(m)" /></span>
+                        <span aria-hidden="true"><ItsmIcon Type="@GetMenuIcon(m)" /></span>
                         <span>@m.Name</span>
                         <span class="home-pill-count">@(m.Pages?.Count ?? 0)</span>
                     </button>
@@ -1267,7 +1268,7 @@
                             <div class="home-page-tile @(isPinned ? "pinned" : "")">
                                 <a class="home-page-tile-link" href="@GetLink(item.Page.Url)">
                                     <span class="home-tile-icon @toneClass" aria-hidden="true">
-                                        <Icon Type="@pageIcon" />
+                                        <ItsmIcon Type="@pageIcon" />
                                     </span>
                                     <span class="home-tile-info">
                                         <span class="home-tile-name" title="@item.Page.Name">@item.Page.Name</span>
@@ -1309,7 +1310,7 @@
                         <div class="home-portal-header">
                             <div class="home-portal-title-wrap">
                                 <span class="home-portal-icon @toneClass" aria-hidden="true">
-                                    <Icon Type="@menuIcon" />
+                                    <ItsmIcon Type="@menuIcon" />
                                 </span>
                                 <h3 class="home-portal-title" title="@m.Name">@m.Name</h3>
                             </div>
@@ -1361,7 +1362,7 @@
                         <div class="home-module-card-header">
                             <div class="home-module-card-title-wrap">
                                 <span class="home-module-badge-icon @toneClass" aria-hidden="true">
-                                    <Icon Type="@menuIcon" />
+                                    <ItsmIcon Type="@menuIcon" />
                                 </span>
                                 <h3 class="home-module-card-title">@group.Menu.Name</h3>
                             </div>
@@ -1376,7 +1377,7 @@
                                 <div class="home-page-tile @(isPinned ? "pinned" : "")">
                                     <a class="home-page-tile-link" href="@GetLink(pageItem.Url)">
                                         <span class="home-tile-icon @toneClass" aria-hidden="true">
-                                            <Icon Type="@pageIcon" />
+                                            <ItsmIcon Type="@pageIcon" />
                                         </span>
                                         <span class="home-tile-info">
                                             <span class="home-tile-name" title="@pageItem.Name">@pageItem.Name</span>
@@ -1641,7 +1642,7 @@
                 userDto = await Http.GetFromJsonAsync<UserDto>($"api/user/get-curernUser/{CurrentUser.UserId}");
 
                 if (CurrentUser.Roles.Contains("Admin"))
-                    menu = await Http.GetFromJsonAsync<List<MenuDto>>("api/Menu/GetAllMenu") ?? new();
+                    menu = await Http.GetFromJsonAsync<List<MenuDto>>("api/Menu/GetAllMenu?includeInactive=false") ?? new();
                 else
                     menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetMenu/{userId}") ?? new();
             }

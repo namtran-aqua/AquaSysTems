@@ -13,42 +13,6 @@
 @inject IJSRuntime JSRuntime
 <PageTitle>Material Management</PageTitle>
 <div class="mb-3">
-    <style>
-            .custom-button-type {
-                height: 30px;
-                font-size: 12px;
-            }
-
-            .fix-table-header table {
-                border-collapse: collapse;
-            }
-
-                .fix-table-header table thead th {
-                    position: sticky !important;
-                    z-index: 8 !important;
-                    top: 0;
-                    background-color: #fff;
-                }
-
-            
-
-            
-
-
-
-            .custom-label {
-                background-color: #007bff;
-                color: white;
-                padding: 8px 15px;
-                border-radius: 5px;
-                cursor: pointer;
-                display: inline-block;
-            }
-
-                .custom-label:hover {
-                    background-color: #0056b3;
-                }
-    </style>
     <div style="display: flex;  align-items: center; margin-bottom: 10px;">
         <InputFile OnChange="HandleImportExcelFile"
                    accept=".xlsx,.xls" />
@@ -61,8 +25,8 @@
                    accept=".xlsx,.xls" />
         <Input Placeholder="WorkDayId" Value="@WorkDayId" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="WorkDayIdInputChanged" />
         <Input Placeholder="Full Name" Value="@FullName" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="FullNameInputChanged" />
-        <button @onclick="Search" style="margin-left:5px;border-color:#fff"><Icon Type="search" />Search</button>
-        <button @onclick="Reset" style="margin-left:5px;border-color:#fff"><Icon Type="undo" />Reset</button> *@
+        <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px"><Icon Type="search" />Search</button>
+        <button @onclick="Reset" style="margin-left:5px"><Icon Type="undo" />Reset</button> *@
     </div>
 </div>
 <script>

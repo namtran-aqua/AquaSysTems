@@ -16,52 +16,8 @@
 @inject PermissionService permissionService
 <PageTitle>Scrap Management</PageTitle>
 <div class="mb-3">
-    <style>
-            .custom-button-type {
-                height: 30px;
-                font-size: 12px;
-            }
-
-            .fix-table-header table {
-                border-collapse: collapse;
-            }
-
-                .fix-table-header table thead th {
-                    position: sticky !important;
-                    z-index: 8 !important;
-                    top: 0;
-                    background-color: #fff;
-                }
-
-            .ant-table-pagination {
-                position: fixed;
-                bottom: 0;
-                width: 100%;
-                z-index: 999;
-                background: white;
-                padding: 8px;
-                text-align: center;
-                box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.1);
-                background: transparent !important;
-            }
-
-
-
-            .custom-label {
-                background-color: #007bff;
-                color: white;
-                padding: 8px 15px;
-                border-radius: 5px;
-                cursor: pointer;
-                display: inline-block;
-            }
-
-                .custom-label:hover {
-                    background-color: #0056b3;
-                }
-    </style>
     <div style="display: flex;  align-items: center; margin-bottom: 10px;">
-        <button @onclick="CreatedScrap" style="margin-left:5px;border-color:#fff"><Icon Type="undo" />Created-Scrap</button> 
+        <button @onclick="CreatedScrap" class="btn btn-primary custom-button-type"><Icon Type="plus" />Created-Scrap</button>
     </div>
 </div>
 <div class="itsm-table-fill">
@@ -98,11 +54,11 @@
                     @{
                         var (color, text) = row.Status switch
                         {
-                            StatusScrap.WaitingForApproval     => ("#1677ff", "Waiting for Approval"),
+                            StatusScrap.WaitingForApproval     => ("#0284C7", "Waiting for Approval"),
                             StatusScrap.WaitingForConfirmation => ("#fa8c16", "Waiting for Confirmation"),
                             StatusScrap.Approved               => ("#52c41a", "Approved"),
                             StatusScrap.Rejected               => ("#ff4d4f", "Rejected"),
-                            StatusScrap.InterView              => ("#1677ff", "Waiting for Approval"),
+                            StatusScrap.InterView              => ("#0284C7", "Waiting for Approval"),
                             StatusScrap.Done                   => ("#722ed1", "Done"),
                             _                                  => ("#faad14", "Pending")
                         };

@@ -1,4 +1,4 @@
-﻿using AquaSolution.Server.Services.Administration.PageManagement;
+using AquaSolution.Server.Services.Administration.PageManagement;
 using AquaSolution.Shared.Pages;
 using Microsoft.AspNetCore.Mvc;
 
@@ -38,6 +38,29 @@ namespace AquaSolution.Server.Controllers.Administration.Pages
                 return Ok(new { success = true, message = "Page created successfully." });
 
             return StatusCode(500, new { success = false, message = "Failed to create Page." });
+        }
+
+        [HttpPut("update")]
+        public async Task<IActionResult> UpdatePage([FromBody] HandlePageDto handlePageDto)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var result = await _pageService.UpdatePage(handlePageDto);
+            if (result)
+                return Ok(new { success = true, message = "Page updated successfully." });
+
+            return NotFound(new { success = false, message = "Page not found." });
+        }
+
+        [HttpPut("toggle-active/{id:guid}")]
+        public async Task<IActionResult> TogglePageActive(Guid id, [FromQuery] bool isActive)
+        {
+            var result = await _pageService.TogglePageActive(id, isActive);
+            if (result)
+                return Ok(new { success = true, message = isActive ? "Page shown." : "Page hidden." });
+
+            return NotFound(new { success = false, message = "Page not found." });
         }
         [HttpGet("get-all-pages")]
         public async Task<IActionResult> GetAll()

@@ -1,53 +1,99 @@
-﻿@using AntDesign
+@using AntDesign
+@using AquaSolution.Client.Components.Common
 @using AquaSolution.Client.Modals.Administration.Icon
 @using AquaSolution.Shared.CommonDto
 @using AquaSolution.Shared.Enum
+@using AquaSolution.Shared.Menus
 @inject HttpClient httpClient
 @inject IMessageService Message
 @{
     RenderFragment footer = @<Template>
 
-        <Button OnClick="@SaveAsync" @key="@( "submit" )"
+        <Button OnClick="@SaveAsync" @key="@("submit")"
                 Type="ButtonType.Primary">
             Save
         </Button>
 
-        <Button Style="color:#808080" OnClick="@Close" @key="@("back")">Close</Button>
+        <Button OnClick="@Close" @key="@("back")">Close</Button>
 
     </Template>;
 }
-<Modal @bind-Visible="IsModalVisible" Style="z-index: 9999;width:1000px" Footer="@footer">
+<Modal Title="@(_isEditMode ? "Edit Page" : "Create Page")"
+       @bind-Visible="IsModalVisible"
+       Width="720"
+       Footer="@footer">
     <Form @ref="@formRef"
           Model="@HandlePageDto"
           Layout="FormLayout.Vertical"
           OnFinish="SaveAsync"
           ValidateMode="FormValidateMode.Complex"
           ValidateOnChange="true">
-        <Row Gutter="24">
-            <Col Span="10">
-            <FormItem Label="Page Name" Required="true">
-                <TextArea ShowCount MinRows="1" MaxRows="1"
-                          @bind-Value="@HandlePageDto.PageName"
-                          AllowClear="true" />
-            </FormItem>
+        <Row Gutter="16">
+            @if (_menus.Count > 0)
+            {
+                <AntDesign.Col Span="12">
+                    <FormItem Label="Menu" Required="true">
+                        <Select TItem="MenuDto"
+                                TItemValue="Guid"
+                                DataSource="_menus"
+                                @bind-Value="HandlePageDto.MenuId"
+                                ValueName="@nameof(MenuDto.Id)"
+                                LabelName="@nameof(MenuDto.Name)"
+                                EnableSearch
+                                Style="width:100%;" />
+                    </FormItem>
+                </AntDesign.Col>
+                <AntDesign.Col Span="12">
+                    <FormItem Label="Order">
+                        <AntDesign.InputNumber @bind-Value="@HandlePageDto.Order"
+                                               Min="0"
+                                               Style="width: 100%;" />
+                    </FormItem>
+                </AntDesign.Col>
+            }
+            <Col Span="12">
+                <FormItem Label="Page Name" Required="true">
+                    <Input @bind-Value="@HandlePageDto.PageName"
+                           Placeholder="Nhập tên trang..."
+                           AllowClear="true" />
+                </FormItem>
             </Col>
-          <Col Span="10">
-            <FormItem Label="URL" Required="true">
-                <TextArea ShowCount MinRows="1" MaxRows="1"
-                          @bind-Value="@HandlePageDto.URL"
-                          AllowClear="true" />
-            </FormItem>
+            <Col Span="12">
+                <FormItem Label="URL" Required="true">
+                    <Input @bind-Value="@HandlePageDto.URL"
+                           Placeholder="vd: /request-it-suport"
+                           AllowClear="true" />
+                </FormItem>
             </Col>
-            <Col Span="4">
-            <FormItem Label="Icon">
-                <Button OnClick="() => { _visible = true; }">Icon Library</Button>
-                <CavModalIcon @bind-IconValue="HandlePageDto.Icon" @bind-Visible="_visible"/>
-                  @if (!string.IsNullOrEmpty(HandlePageDto.Icon))
-                {
-                    <Icon Type="@HandlePageDto.Icon" Style="font-size:30px" Theme="IconThemeType.Outline"></Icon>
-                    <Text>@HandlePageDto.Icon</text>
-                }
-            </FormItem>
+            <Col Span="24">
+                <FormItem Label="Icon">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="width:34px;height:34px;border-radius:8px;background:#E0F2FE;border:1px solid #BAE6FD;color:#0068BD;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <ItsmIcon Type="@(string.IsNullOrWhiteSpace(HandlePageDto.Icon) ? "file" : HandlePageDto.Icon)"
+                                      Style="font-size:18px;" />
+                        </div>
+                        <Input @bind-Value="@HandlePageDto.Icon"
+                               Placeholder="Nhập tên icon hoặc chọn từ thư viện..."
+                               AllowClear="true"
+                               Style="flex:1;" />
+                        <Button Type="ButtonType.Default" OnClick="() => { _visible = true; }">
+                            <Icon Type="appstore" /> Icon Library
+                        </Button>
+                    </div>
+                    <CavModalIcon @bind-IconValue="HandlePageDto.Icon" @bind-Visible="_visible" />
+                </FormItem>
+            </Col>
+            <Col Span="16">
+                <FormItem Label="Description">
+                    <Input @bind-Value="@HandlePageDto.Description"
+                           Placeholder="Mô tả ngắn hiển thị trên trang chủ..."
+                           AllowClear="true" />
+                </FormItem>
+            </Col>
+            <Col Span="8">
+                <FormItem Label="Hiển thị trang (IsActive)">
+                    <Switch @bind-Checked="HandlePageDto.IsActive" CheckedChildren="Hiện" UnCheckedChildren="Ẩn" />
+                </FormItem>
             </Col>
         </Row>
     </Form>

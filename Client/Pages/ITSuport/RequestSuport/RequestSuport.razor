@@ -90,7 +90,7 @@
 
         .its-stat-card {
             background-color: #ffffff;
-            border: 1px solid #e2e8f0;
+            border: 1px solid #E2E8F0;
             border-radius: 8px;
             padding: 6px 14px;
             display: flex;
@@ -102,8 +102,8 @@
         }
 
             .its-stat-card:hover {
-                border-color: #93c5fd;
-                background-color: #f8fafc;
+                border-color: #CBD5E1;
+                background-color: #F8FAFC;
             }
 
         .its-stat-icon-wrap {
@@ -118,27 +118,29 @@
 
         .its-stat-label {
             font-size: 11px;
-            color: #595959;
+            color: #64748B;
             margin-bottom: 2px;
             white-space: nowrap;
         }
 
         .its-stat-value {
             font-size: 22px;
-            font-weight: 600;
-            color: #141414;
+            font-weight: 700;
+            color: #0F172A;
             line-height: 1.2;
         }
 
-        .its-stat-value.blue   { color: #1677ff; }
-        .its-stat-value.orange { color: #fa8c16; }
-        .its-stat-value.green  { color: #52c41a; }
-        .its-stat-value.red    { color: #ff4d4f; }
+        .its-stat-value.indigo { color: #4F46E5; }
+        .its-stat-value.sky    { color: #0284C7; }
+        .its-stat-value.amber  { color: #D97706; }
+        .its-stat-value.slate  { color: #64748B; }
+        .its-stat-value.green  { color: #16A34A; }
+        .its-stat-value.red    { color: #DC2626; }
 
         /* ── Toolbar ── */
         .its-toolbar {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             align-items: center;
             flex-wrap: wrap;
             margin-bottom: 0;
@@ -147,13 +149,45 @@
         .its-toolbar .ant-input-affix-wrapper {
             border-radius: 6px !important;
             font-size: 13px !important;
-            width: 180px;
+            flex: 1 1 130px;
+            min-width: 115px;
+            max-width: 190px;
+            width: auto;
+            background: #FFFFFF !important;
+            border-color: #CBD5E1 !important;
+        }
+
+        .its-toolbar .its-filter-code.ant-input-affix-wrapper,
+        .its-toolbar .ant-input-affix-wrapper:has(.its-filter-code) {
+            flex: 0.75 1 105px;
+            min-width: 98px;
+            max-width: 135px;
+        }
+
+        .its-toolbar .ant-select {
+            flex: 1 1 135px;
+            min-width: 120px;
+            max-width: 210px;
         }
 
         .its-toolbar .ant-select-selector {
             border-radius: 6px !important;
             font-size: 13px !important;
+            background: #FFFFFF !important;
+            border-color: #CBD5E1 !important;
         }
+
+        .its-title-link {
+            color: #0F172A !important;
+            font-weight: 500;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+            .its-title-link:hover {
+                color: #0068BD !important;
+                text-decoration: underline;
+            }
 
         .its-btn-action {
             border-radius: 6px !important;
@@ -163,10 +197,10 @@
             gap: 6px;
         }
 
-        .its-toolbar-divider {
-            width: 1px;
-            height: 20px;
-            background: #e2e8f0;
+        .its-toolbar-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             flex-shrink: 0;
         }
 
@@ -230,7 +264,7 @@
 
         .its-table-wrap .ant-table-thead > tr > th:last-child {
             z-index: 16 !important;
-            background-color: #f8fafc !important;
+            background-color: #F8FAFC !important;
         }
 
         .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row) > td:last-child {
@@ -239,7 +273,7 @@
         }
 
         .its-table-wrap .ant-table-tbody > tr:not(.ant-table-measure-row):hover > td:last-child {
-            background-color: #f1f5f9 !important;
+            background-color: #F8FAFC !important;
         }
 
         .its-action-group {
@@ -252,9 +286,10 @@
 
         .its-action-group .ant-btn,
         .its-action-group .btn-custom {
-            width: 28px !important;
-            min-width: 28px !important;
+            width: 29px !important;
+            min-width: 29px !important;
             height: 28px !important;
+            border-radius: 8px !important;
             padding: 0 !important;
             margin: 0 !important;
             display: inline-flex !important;
@@ -267,53 +302,53 @@
     <!-- Stats -->
     <div class="its-stats">
         <div class="its-stat-card" @onclick='() => FilterByStatus("Total")'>
-            <div class="its-stat-icon-wrap" style="background:#f0f5ff;">
-                <Icon Type="unordered-list" Theme="IconThemeType.Outline" Style="font-size:16px;color:#1677ff;" />
+            <div class="its-stat-icon-wrap" style="background:#EEF2FF;">
+                <Icon Type="unordered-list" Theme="IconThemeType.Outline" Style="font-size:16px;color:#4F46E5;" />
             </div>
             <div>
                 <div class="its-stat-label">Total</div>
-                <div class="its-stat-value">@_statTotal</div>
+                <div class="its-stat-value indigo">@_statTotal</div>
             </div>
         </div>
         <div class="its-stat-card" @onclick='() => FilterByStatus("Open")'>
-            <div class="its-stat-icon-wrap" style="background:#e6f4ff;">
-                <Icon Type="clock-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#1677ff;" />
+            <div class="its-stat-icon-wrap" style="background:#E0F2FE;">
+                <Icon Type="clock-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#0284C7;" />
             </div>
             <div>
                 <div class="its-stat-label">Open</div>
-                <div class="its-stat-value blue">@_statOpen</div>
+                <div class="its-stat-value sky">@_statOpen</div>
             </div>
         </div>
-     <div class="its-stat-card" @onclick='() => FilterByStatus("InProgress")'>
-            <div class="its-stat-icon-wrap" style="background:#fff7e6;">
-                <Icon Type="sync" Theme="IconThemeType.Outline" Style="font-size:16px;color:#fa8c16;" />
+        <div class="its-stat-card" @onclick='() => FilterByStatus("InProgress")'>
+            <div class="its-stat-icon-wrap" style="background:#FEF3C7;">
+                <Icon Type="sync" Theme="IconThemeType.Outline" Style="font-size:16px;color:#D97706;" />
             </div>
             <div>
                 <div class="its-stat-label">In progress</div>
-                <div class="its-stat-value orange">@_statInProgress</div>
+                <div class="its-stat-value amber">@_statInProgress</div>
             </div>
         </div>
-        <div class="its-stat-card"  @onclick='() => FilterByStatus("OnHold")'>
-            <div class="its-stat-icon-wrap" style="background:#f5f5f5;">
-                <Icon Type="pause-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#595959;" />
+        <div class="its-stat-card" @onclick='() => FilterByStatus("OnHold")'>
+            <div class="its-stat-icon-wrap" style="background:#F1F5F9;">
+                <Icon Type="pause-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#64748B;" />
             </div>
             <div>
                 <div class="its-stat-label">On Hold</div>
-                <div class="its-stat-value" style="color:#595959;">@_statOnHold</div>
+                <div class="its-stat-value slate">@_statOnHold</div>
             </div>
         </div>
         <div class="its-stat-card" @onclick='() => FilterByStatus("Resolved")'>
-            <div class="its-stat-icon-wrap" style="background:#f6ffed;">
-                <Icon Type="check-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#52c41a;" />
+            <div class="its-stat-icon-wrap" style="background:#DCFCE7;">
+                <Icon Type="check-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#16A34A;" />
             </div>
             <div>
                 <div class="its-stat-label">Resolved</div>
                 <div class="its-stat-value green">@_statResolved</div>
             </div>
         </div>
-        <div class="its-stat-card"@onclick='() => FilterByStatus("Cancel")'>
-            <div class="its-stat-icon-wrap" style="background:#fff1f0;">
-                <Icon Type="close-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#ff4d4f;" />
+        <div class="its-stat-card" @onclick='() => FilterByStatus("Cancel")'>
+            <div class="its-stat-icon-wrap" style="background:#FEE2E2;">
+                <Icon Type="close-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#DC2626;" />
             </div>
             <div>
                 <div class="its-stat-label">Cancel</div>
@@ -328,7 +363,7 @@
         {
             <Button Type="ButtonType.Primary"
                     OnClick="CreatedAsync"
-                    Style="display:flex;align-items:center;gap:6px;">
+                    Style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                 <Icon Type="plus" /> New ticket
             </Button>
         }
@@ -338,7 +373,7 @@
                @oninput="RequesterNameInputChanged"
                Style="font-size:12px;"
                @onkeydown="HandleKeyDown">
-            <Prefix><Icon Type="user" Style="color:#bfbfbf;" /></Prefix>
+            <Prefix><Icon Type="user" /></Prefix>
         </Input>
 
         <!-- Requester email -->
@@ -347,19 +382,18 @@
                @oninput="RequesteremailInputChanged"
                Style="font-size:12px;"
                @onkeydown="HandleKeyDown">
-            <Prefix><Icon Type="mail" Style="color:#bfbfbf;" /></Prefix>
+            <Prefix><Icon Type="mail" /></Prefix>
         </Input>
 
         <!-- Ticket code -->
-        <Input Placeholder="Ticket code"
+        <Input Class="its-filter-code"
+               Placeholder="Ticket code"
                Value="@TicketCode"
                @oninput="TicketCodeInputChanged"
-               Style="font-size:12px;width:100px;"
+               Style="font-size:12px;"
                @onkeydown="HandleKeyDown">
-            <Prefix><Icon Type="barcode" Style="color:#bfbfbf;" /></Prefix>
+            <Prefix><Icon Type="barcode" /></Prefix>
         </Input>
-
-        <div class="its-toolbar-divider"></div>
 
         <!-- Status multi-select -->
        <Select Mode="SelectMode.Multiple"
@@ -370,7 +404,7 @@
                 DataSource="_statusOptions"
                 ItemValue="s => s"
                 ItemLabel="s => s"
-                Style="min-width:190px;font-size:12px;"
+                Style="font-size:12px;"
                 AllowClear="true" />
 
         <!-- Technician multi-select -->
@@ -382,18 +416,18 @@
                 DataSource="_listTechnician"
                 ItemValue="c => c.Name ?? string.Empty"
                 ItemLabel="c => c.Name ?? string.Empty"
-                Style="min-width:190px;font-size:12px;"
+                Style="font-size:12px;"
                 EnableSearch
                 AllowClear="true" />
 
-        <div class="its-toolbar-divider"></div>
-
-        <Button Class="its-btn-action" OnClick="Search" Type="ButtonType.Primary">
-            <Icon Type="search" /> Search
-        </Button>
-        <Button Class="its-btn-action" OnClick="Reset">
-            <Icon Type="undo" /> Reset
-        </Button>
+        <div class="its-toolbar-actions">
+            <Button Class="its-btn-action itsm-btn-search" OnClick="Search">
+                <Icon Type="search" /> Search
+            </Button>
+            <Button Class="its-btn-action" OnClick="Reset">
+                <Icon Type="undo" /> Reset
+            </Button>
+        </div>
     </div>
     </div>
     <!-- Table -->
@@ -410,7 +444,7 @@
 
                 <PropertyColumn Width="105px" Title="Ticket code" Property="c => c.TicketCode">
                     <Template>
-                        <span style="font-family:monospace;font-size:12px;color:#595959;">
+                        <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;color:#64748B;">
                             @row.TicketCode
                         </span>
                     </Template>
@@ -418,8 +452,7 @@
 
                 <PropertyColumn Title="Title" Property="c => c.RequestTitle">
                     <Template>
-                        <a href="javascript:void(0);" @onclick="() => ViewAsync(row)"
-                           style="color:#1677ff;font-weight:500;">
+                        <a href="javascript:void(0);" class="its-title-link" @onclick="() => ViewAsync(row)">
                             @row.RequestTitle
                         </a>
                     </Template>
@@ -432,15 +465,15 @@
                             switch (row.Status)
                             {
                                 case RequestSuportStatusType.Open:
-                                    color = "#1677ff"; bgColor = "#e6f4ff"; break;
+                                    color = "#0369A1"; bgColor = "#E0F2FE"; break;
                                 case RequestSuportStatusType.InProgress:
-                                    color = "#fa8c16"; bgColor = "#fff7e6"; break;
+                                    color = "#B45309"; bgColor = "#FEF3C7"; break;
                                 case RequestSuportStatusType.Resolved:
-                                    color = "#52c41a"; bgColor = "#f6ffed"; break;
+                                    color = "#15803D"; bgColor = "#DCFCE7"; break;
                                 case RequestSuportStatusType.OnHold:
-                                    color = "#595959"; bgColor = "#f5f5f5"; break;
+                                    color = "#475569"; bgColor = "#F1F5F9"; break;
                                 case RequestSuportStatusType.Cancel:
-                                    color = "#ff4d4f"; bgColor = "#fff1f0"; break;
+                                    color = "#B91C1C"; bgColor = "#FEE2E2"; break;
                             }
                         }
                         <span class="status-badge" style="color:@color;background-color:@bgColor;">
@@ -453,7 +486,7 @@
                 <PropertyColumn Width="190px" Title="Requested by" Property="c => c.RequestByName">
                     <Template>
                         <div class="user-cell">
-                            <span style="font-size:13px;">@row.RequestByName</span>
+                            <span style="font-size:13px;color:#334155;">@row.RequestByName</span>
                         </div>
                     </Template>
                 </PropertyColumn>
@@ -462,20 +495,28 @@
                     <Template>
                         @if (string.IsNullOrWhiteSpace(row.TechnicianName))
                         {
-                            <span style="color:#bfbfbf;font-size:12px;font-style:italic;">Unassigned</span>
+                            <span style="color:#94A3B8;font-size:12px;font-style:italic;">Unassigned</span>
                         }
                         else
                         {
                             <div class="user-cell">
-                                <span style="font-size:13px;">@row.TechnicianName</span>
+                                <span style="font-size:13px;color:#334155;">@row.TechnicianName</span>
                             </div>
                         }
                     </Template>
                 </PropertyColumn>
 
-                <PropertyColumn Width="130px" Title="Category" Property="c => c.RequestSuportCategoryName" />
+                <PropertyColumn Width="130px" Title="Category" Property="c => c.RequestSuportCategoryName">
+                    <Template>
+                        <span style="font-size:13px;color:#334155;">@row.RequestSuportCategoryName</span>
+                    </Template>
+                </PropertyColumn>
 
-                <PropertyColumn Width="145px" Title="Created date" Property="c => c.CreatedDate" Format="dd/MM/yyyy HH:mm" />
+                <PropertyColumn Width="145px" Title="Created date" Property="c => c.CreatedDate">
+                    <Template>
+                        <span style="font-size:12.5px;color:#64748B;">@row.CreatedDate.ToString("dd/MM/yyyy HH:mm")</span>
+                    </Template>
+                </PropertyColumn>
 
                 <Column Fixed="ColumnFixPlacement.Right"
                         TData="RequestSuportDto"
