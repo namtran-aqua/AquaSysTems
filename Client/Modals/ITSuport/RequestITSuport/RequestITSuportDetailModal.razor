@@ -4,41 +4,127 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
 
-<Modal @bind-Visible="IsModalVisible" Style="z-index: 9999; top: 20px;" Width="1000" Draggable="true" Footer="@(null)" Closable="false" BodyStyle="padding: 0; border-radius: 8px; overflow: hidden;">
+<style>
+    .its-modal-wrap .ant-modal.its-detail-modal,
+    .ant-modal.its-detail-modal {
+        width: min(1000px, calc(100vw - 32px)) !important;
+        max-width: calc(100vw - 32px) !important;
+        margin: 0 auto !important;
+    }
+
+    .its-detail-modal .ant-modal-content {
+        border-radius: 12px;
+        overflow: hidden;
+        padding: 0;
+        font-family: var(--itsm-font);
+    }
+
+    .its-detail-modal .ant-modal-body {
+        padding: 0 !important;
+        max-height: none !important;
+        overflow: hidden !important;
+    }
+
+    .its-detail-modal .ant-modal-header,
+    .its-detail-modal .ant-modal-footer {
+        display: none;
+    }
+
+    .its-detail-header {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        border-bottom: 1px solid #E2E8F0;
+        background-color: #FFFFFF;
+    }
+
+    .its-detail-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 14px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background-color: #FFFFFF;
+        overflow-y: auto;
+    }
+
+    .its-detail-section {
+        background-color: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 12px 16px;
+    }
+
+    .its-detail-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .its-detail-footer {
+        flex-shrink: 0;
+        padding: 10px 20px;
+        border-top: 1px solid #E2E8F0;
+        display: flex;
+        justify-content: flex-end;
+        background-color: #F8FAFC;
+    }
+
+    @@media (max-width: 768px) {
+        .its-detail-grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<Modal @bind-Visible="IsModalVisible"
+       Class="its-detail-modal"
+       WrapClassName="its-modal-wrap"
+       BodyStyle="padding: 0; overflow: hidden;"
+       Style="z-index: 9999;"
+       Centered="true"
+       Header="null"
+       Footer="@(null)"
+       Closable="false">
 	<script>
 		window.open_blank = function (url) {
 			 window.open(url, '_blank');
 		 }
 	</script>
+    <div class="its-modal-shell">
     
     <!-- Custom Header -->
-    <div style="display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid #f0f0f0; background-color: #fff;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="width: 36px; height: 36px; background-color: #e6f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                <Icon Type="project" Theme="IconThemeType.Outline" Style="color: #1890ff; font-size: 18px;" />
+    <div class="its-detail-header">
+        <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <div style="width: 36px; height: 36px; background-color: #E0F2FE; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <Icon Type="project" Theme="IconThemeType.Outline" Style="color: #0068BD; font-size: 18px;" />
             </div>
-            <div style="display: flex; align-items: baseline; gap: 8px;">
-                <span style="font-weight: 600; font-size: 18px; color: #1f1f1f;">@RequestSuport.RequestTitle</span>
+            <div style="display: flex; align-items: baseline; gap: 8px; min-width: 0;">
+                <span style="font-weight: 600; font-size: 17px; color: #0F172A; word-break: break-word;">@RequestSuport.RequestTitle</span>
             </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
             <Tag Color="@GetTagColor.GetTagColorCss(RequestSuport.Status.ToString())" Style="border-radius: 12px; padding: 2px 12px; font-weight: 500;">
                 <Icon Type="check-circle" Theme="IconThemeType.Fill" Style="margin-right: 4px;" />
                 @RequestSuport.Status
             </Tag>
-            <Button Icon="close" OnClick="@Close" Shape="ButtonShape.Circle" Type="default" Style="border: 1px solid #d9d9d9; color: #595959;" />
+            <Button Icon="close" OnClick="@Close" Shape="ButtonShape.Circle" Type="default" Style="border: 1px solid #CBD5E1; color: #475569;" />
         </div>
     </div>
 
     <!-- Body Layout -->
-    <div style="padding: 24px; display: flex; flex-direction: column; gap: 24px; background-color: #fff; max-height: 75vh; overflow-y: auto;">
+    <div class="its-detail-body">
         
         <!-- Row 1: PEOPLE -->
-        <div style="background-color: #f7f6f3; border-radius: 12px; padding: 20px;">
-            <div style="font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
+        <div class="its-detail-section">
+            <div style="font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
                 <Icon Type="team" /> People
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <div class="its-detail-grid-2">
                 <!-- Requester -->
                 <div style="display: flex; align-items: center; gap: 16px; background-color: white; padding: 16px; border-radius: 10px; border: 1px solid #eaeaea;">
                     <div style="display: flex; flex-direction: column;">
@@ -60,10 +146,10 @@
         </div>
 
         <!-- Row 2: DETAILS and TIMELINE -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+        <div class="its-detail-grid-2">
             <!-- DETAILS -->
-            <div style="background-color: #f7f6f3; border-radius: 12px; padding: 20px;">
-                <div style="font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
+            <div class="its-detail-section">
+                <div style="font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
                     <Icon Type="info-circle" /> Details
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
@@ -87,8 +173,8 @@
             </div>
 
             <!-- TIMELINE -->
-            <div style="background-color: #f7f6f3; border-radius: 12px; padding: 20px;">
-                <div style="font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
+            <div class="its-detail-section">
+                <div style="font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
                     <Icon Type="calendar" /> Timeline
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -125,12 +211,12 @@
         </div>
 
         <!-- Row 3: DESCRIPTION & SOLUTION -->
-        <div style="background-color: #f7f6f3; border-radius: 12px; padding: 20px;">
-            <div style="font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
+        <div class="its-detail-section">
+            <div style="font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
                 <Icon Type="align-left" /> Description & Solution
             </div>
             
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+            <div class="its-detail-grid-2">
                 <!-- Description -->
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                     <div style="font-size: 12px; font-weight: 600; color: #8c8c8c; text-transform: uppercase;">Description</div>
@@ -150,10 +236,10 @@
         </div>
 
         <!-- Row 4: DOCUMENTS -->
-        <div style="background-color: #f7f6f3; border-radius: 12px; padding: 20px;">
-            <div style="font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
+        <div class="its-detail-section">
+            <div style="font-size: 12px; font-weight: 600; color: #64748B; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; text-transform: uppercase;">
                 <Icon Type="paper-clip" /> Documents
-                <span style="background-color: #e6e6e6; color: #595959; border-radius: 10px; padding: 2px 8px; font-size: 12px; font-weight: 600;">@(Attachment?.Count ?? 0)</span>
+                <span style="background-color: #E2E8F0; color: #475569; border-radius: 10px; padding: 2px 8px; font-size: 12px; font-weight: 600;">@(Attachment?.Count ?? 0)</span>
             </div>
             
             <div style="background-color: white; border-radius: 8px; border: 1px solid #eaeaea; overflow: hidden; padding-bottom: 0px;">
@@ -177,7 +263,8 @@
     </div>
     
     <!-- Footer -->
-    <div style="padding: 16px 24px; border-top: 1px solid #f0f0f0; display: flex; justify-content: flex-end; background-color: white;">
-        <Button OnClick="@Close" Size="ButtonSize.Large" Style="border-radius: 6px; width: 100px;">Close</Button>
+    <div class="its-detail-footer">
+        <Button OnClick="@Close" Style="border-radius: 6px; min-width: 96px; height: 34px; font-weight: 600;">Close</Button>
+    </div>
     </div>
 </Modal>

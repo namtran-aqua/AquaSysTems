@@ -1,4 +1,4 @@
-﻿@* @using AntDesign
+@* @using AntDesign
 @using AquaSolution.Shared.CommonDto
 @using AquaSolution.Shared.Enum
 @using AquaSolution.Shared.ITSuport.RequestSuport
@@ -214,28 +214,40 @@
 @inject IMessageService Message
 
 <style>
+    .its-modal-wrap .ant-modal.its-modal,
+    .ant-modal.its-modal {
+        width: min(1060px, calc(100vw - 32px)) !important;
+        max-width: calc(100vw - 32px) !important;
+        margin: 0 auto !important;
+    }
+
     .its-modal .ant-modal-content {
         border-radius: 12px;
         overflow: hidden;
         padding: 0;
+        font-family: var(--itsm-font);
     }
 
     .its-modal .ant-modal-body {
-        padding: 0;
+        padding: 0 !important;
+        max-height: none !important;
+        overflow: hidden !important;
     }
 
+    .its-modal .ant-modal-header,
     .its-modal .ant-modal-footer {
         display: none;
     }
 
     /* ── Header ── */
     .its-modal-header {
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 14px 20px;
-        border-bottom: 1px solid #d9d9d9;
-        background: #fff;
+        padding: 10px 20px;
+        border-bottom: 1px solid #E2E8F0;
+        background: #FFFFFF;
     }
 
     .its-modal-header-left {
@@ -248,23 +260,24 @@
         width: 34px;
         height: 34px;
         border-radius: 8px;
-        background: #e6f4ff;
+        background: #E0F2FE;
         display: flex;
         align-items: center;
         justify-content: center;
+        flex-shrink: 0;
     }
 
     .its-modal-title {
         font-size: 15px;
-        font-weight: 500;
-        color: #141414;
+        font-weight: 600;
+        color: #0F172A;
         margin: 0;
     }
 
     .its-modal-sub {
-        font-size: 11px;
-        color: #595959;
-        margin-top: 1px;
+        font-size: 12px;
+        color: #64748B;
+        margin: 1px 0 0 0;
     }
 
     .its-ticket-tag {
@@ -296,12 +309,24 @@
 
     /* ── Body ── */
     .its-modal-body {
-        padding: 20px;
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 12px 20px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+    }
+
+    .its-desc-stack {
         display: flex;
         flex-direction: column;
-        gap: 16px;
-        overflow-y: auto;
-        max-height: 65vh;
+        gap: 10px;
+    }
+
+    .its-modal-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
     }
 
     /* ── Field ── */
@@ -311,7 +336,7 @@
         color: #595959;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        margin-bottom: 5px;
+        margin-bottom: 4px;
     }
 
         .its-field-label .req {
@@ -319,10 +344,16 @@
             margin-left: 2px;
         }
 
+    .its-grid-4 {
+        display: grid;
+        grid-template-columns: 185px 1fr 1.1fr 1.25fr;
+        gap: 10px;
+    }
+
     .its-grid-3 {
         display: grid;
         grid-template-columns: 1fr 1fr 1fr;
-        gap: 12px;
+        gap: 10px;
     }
 
     .its-grid-2 {
@@ -334,17 +365,17 @@
     /* ── Section divider ── */
     .its-section-divider {
         border: none;
-        border-top: 1px solid #d9d9d9;
-        margin: 4px 0;
+        border-top: 1px solid #E2E8F0;
+        margin: 2px 0;
     }
 
     .its-section-title {
         font-size: 11px;
-        font-weight: 500;
-        color: #8c8c8c;
+        font-weight: 600;
+        color: #64748B;
         text-transform: uppercase;
         letter-spacing: 0.06em;
-        margin-bottom: 12px;
+        margin-bottom: 6px;
         display: flex;
         align-items: center;
         gap: 6px;
@@ -352,19 +383,24 @@
 
     /* ── Attachments ── */
     .its-attach-area {
-        border: 1px dashed #bfbfbf;
+        border: 1px dashed #CBD5E1;
         border-radius: 8px;
-        padding: 14px;
+        padding: 10px 12px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
     }
 
     .its-attach-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 4px;
+        margin-bottom: 0;
+    }
+
+    .its-attach-area .ant-table-thead > tr > th,
+    .its-attach-area .ant-table-tbody > tr > td {
+        padding: 6px 10px !important;
     }
 
     .its-file-row {
@@ -390,22 +426,42 @@
 
     /* ── Footer ── */
     .its-modal-footer {
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 12px 20px;
-        border-top: 1px solid #d9d9d9;
-        background: #f5f5f5;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 20px;
+        border-top: 1px solid #E2E8F0;
+        background: #F8FAFC;
     }
 
     .its-footer-left {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
     }
 
     .its-footer-right {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
+        margin-left: auto;
+    }
+
+    @@media (max-width: 960px) {
+        .its-grid-4 {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .its-grid-4,
+        .its-grid-3,
+        .its-grid-2 {
+            grid-template-columns: 1fr;
+        }
     }
 
     .its-btn {
@@ -441,6 +497,10 @@
         margin-bottom: 0;
     }
 
+    .its-modal-body .ant-form-item-label {
+        padding: 0 0 6px !important;
+    }
+
     .its-modal-body .ant-form-item-label > label {
         font-size: 11px;
         font-weight: 500;
@@ -448,7 +508,8 @@
         text-transform: uppercase;
         letter-spacing: 0.04em;
         height: auto;
-        margin-bottom: 4px;
+        line-height: 16px;
+        margin-bottom: 0;
     }
 
     .its-modal-body .ant-picker,
@@ -457,6 +518,37 @@
     .its-modal-body .ant-input-affix-wrapper {
         border-radius: 8px !important;
         font-size: 13px !important;
+    }
+
+    .its-modal-body .ant-input-textarea-show-count {
+        position: relative;
+    }
+
+    .its-modal-body .ant-input-textarea-show-count::after,
+    .its-modal-body .ant-input-textarea-show-count.ant-input-textarea-in-form-item::after {
+        position: absolute;
+        top: -22px;
+        right: 2px;
+        float: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 11px !important;
+        font-weight: 500;
+        line-height: 16px;
+        color: #94A3B8;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+    }
+
+    .its-modal-body .ant-input-show-count-suffix {
+        font-size: 11px !important;
+        font-weight: 500;
+        color: #94A3B8;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .its-modal-body .ant-input-affix-wrapper-textarea-with-clear-btn > textarea.ant-input {
+        padding-right: 28px !important;
     }
 </style>
 
@@ -484,16 +576,21 @@
 
 <Modal @bind-Visible="IsModalVisible"
        Class="its-modal"
-       Style="z-index:9999; width:1100px; top:20px;"
+       WrapClassName="its-modal-wrap"
+       BodyStyle="padding: 0; overflow: hidden;"
+       Style="z-index:9999;"
+       Centered="true"
        Closable="false"
+       Header="null"
        Footer="null">
+    <div class="its-modal-shell">
 
     <!-- Header -->
     <div class="its-modal-header">
         <div class="its-modal-header-left">
             <div class="its-modal-icon">
                 <Icon Type="customer-service" Theme="IconThemeType.Outline"
-                      Style="font-size:17px;color:#1677ff;" />
+                      Style="font-size:17px;color:#0068BD;" />
             </div>
             <div>
                 <p class="its-modal-title">IT Support Request</p>
@@ -517,13 +614,13 @@
     </div>
 
     <!-- Body -->
-    <Form @ref="@formRef"
-          Model="@RequestSuport"
-          Layout="FormLayout.Vertical"
-          OnFinish="SaveAsync"
-          ValidateOnChange="true">
-
-        <div class="its-modal-body">
+    <div class="its-modal-body">
+        <Form @ref="@formRef"
+              Model="@RequestSuport"
+              Layout="FormLayout.Vertical"
+              OnFinish="SaveAsync"
+              ValidateOnChange="true">
+            <div class="its-modal-fields">
 
             <!-- Title -->
             <FormItem Label="Title" Required="true">
@@ -533,10 +630,10 @@
                        Placeholder="Enter request title..." />
             </FormItem>
 
-            <!-- Row: DueDate / Category / Technician (IT edit) or Category / RequestBy (user) -->
+            <!-- Row: DueDate / Category / Technician / Requested By (IT edit) or Category / RequestBy (user) -->
             @if (IsEdit)
             {
-                <div class="its-grid-3">
+                <div class="its-grid-4">
                     <FormItem Label="Due Date">
                         <DatePicker TValue="DateTime?"
                                     Picker="@DatePickerType.Date"
@@ -568,25 +665,24 @@
                                 ItemLabel="c => c.Name ?? string.Empty"
                                 Style="width:100%;" />
                     </FormItem>
+                    <FormItem Label="Requested By">
+                        <Select TItem="UserContributerDto"
+                                TItemValue="Guid"
+                                DataSource="@ListUser"
+                                EnableSearch
+                                AutoClearSearchValue="true"
+                                @bind-Value="@RequestSuport.RequestById"
+                                ItemValue="c => c.Id ?? Guid.Empty"
+                                ItemLabel="c => c.Name ?? string.Empty"
+                                Style="width:100%;">
+                            <ItemTemplate Context="item">
+                                <div style="white-space:normal;">
+                                    @((MarkupString)item.DisplayName)
+                                </div>
+                            </ItemTemplate>
+                        </Select>
+                    </FormItem>
                 </div>
-
-                <FormItem Label="Requested By">
-                    <Select TItem="UserContributerDto"
-                            TItemValue="Guid"
-                            DataSource="@ListUser"
-                            EnableSearch
-                            AutoClearSearchValue="true"
-                            @bind-Value="@RequestSuport.RequestById"
-                            ItemValue="c => c.Id ?? Guid.Empty"
-                            ItemLabel="c => c.Name ?? string.Empty"
-                            Style="width:100%;">
-                        <ItemTemplate Context="item">
-                            <div style="white-space:normal;">
-                                @((MarkupString)item.DisplayName)
-                            </div>
-                        </ItemTemplate>
-                    </Select>
-                </FormItem>
             }
             else
             {
@@ -623,9 +719,9 @@
             <div>
                 <div class="its-section-title">
                     <Icon Type="file-text" Theme="IconThemeType.Outline" Style="font-size:12px;" />
-                    Description &amp; Solution
+                    @(IsEdit ? "Description & Solution" : "Description")
                 </div>
-                <div style="display:flex;flex-direction:column;gap:12px;">
+                <div class="its-desc-stack">
                     <FormItem Required="true" Label="Request Description">
                         <TextArea ShowCount
                                   MinRows="3"
@@ -712,8 +808,9 @@
                 }
             </div>
 
-        </div>
-    </Form>
+            </div>
+        </Form>
+    </div>
 
     <!-- Footer -->
     <div class="its-modal-footer">
@@ -770,6 +867,7 @@
                 <Icon Type="save" Theme="IconThemeType.Outline" /> Save
             </Button>
         </div>
+    </div>
     </div>
 
 </Modal>

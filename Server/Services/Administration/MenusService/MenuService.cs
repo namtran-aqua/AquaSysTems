@@ -1,4 +1,4 @@
-﻿using AquaSolution.Data.Data.Entities.Admin;
+using AquaSolution.Data.Data.Entities.Admin;
 using AquaSolution.Data.Repositories;
 using AquaSolution.Shared.CommonDto;
 using AquaSolution.Shared.Menus;
@@ -59,12 +59,12 @@ namespace AquaSolution.Server.Services.Administration.MenusService
                 .ToList();
 
             var menus = (await _menuRepo
-                .FindAsync(m => menuIds.Contains(m.Id)))
+                .FindAsync(m => menuIds.Contains(m.Id) && m.IsActive))
                 .OrderBy(m => m.Order)
                 .ToList();
 
             var pages = (await _pageRepo
-                .FindAsync(p => pageIds.Contains(p.Id)))
+                .FindAsync(p => pageIds.Contains(p.Id) && p.IsActive))
                 .ToList();
 
             var result = menus.Select(menu => new MenuDto
@@ -73,8 +73,10 @@ namespace AquaSolution.Server.Services.Administration.MenusService
                 Name = menu.Name,
                 Icon = menu.Icon,
                 Order = menu.Order,
+                IsActive = menu.IsActive,
                 Pages = pages
                     .Where(p => p.MenuId == menu.Id)
+                    .OrderBy(p => p.Order)
                     .Select(p => new PageDto
                     {
                         Id = p.Id,
@@ -82,6 +84,7 @@ namespace AquaSolution.Server.Services.Administration.MenusService
                         Url = p.Url,
                         Order = p.Order,
                         Icon = p.Icon,
+                        IsActive = p.IsActive,
                         DesCription = p.Description,
                         Permissions = permissions
                             .Where(per => per.PageId == p.Id)
@@ -93,17 +96,19 @@ namespace AquaSolution.Server.Services.Administration.MenusService
 
             return result;
         }
-        public async Task<List<MenuDto>> GetAllMenuTree()
+        public async Task<List<MenuDto>> GetAllMenuTree(bool includeInactive = true)
         {
             // Bước 1: Lấy tất cả permission
             var permissions = await _permissionRepo.GetQueryableAsync();
 
-            // Bước 2: Lấy tất cả pageId có permission
+            // Bước 2: Lấy tất cả pageId
             var validPages = (await _pageRepo.GetAllAsync())
-               .ToList();
+                .Where(p => includeInactive || p.IsActive)
+                .ToList();
             // Bước 4: Lấy toàn bộ menu
             var allMenus = (await _menuRepo
                 .GetAllAsync())
+                .Where(m => includeInactive || m.IsActive)
                 .OrderBy(m => m.Order)
                 .ToList();
 
@@ -114,8 +119,10 @@ namespace AquaSolution.Server.Services.Administration.MenusService
                 Name = menu.Name,
                 Icon = menu.Icon,
                 Order = menu.Order,
+                IsActive = menu.IsActive,
                 Pages = validPages
                     .Where(p => p.MenuId == menu.Id)
+                    .OrderBy(p => p.Order)
                     .Select(p => new PageDto
                     {
                         Id = p.Id,
@@ -123,6 +130,7 @@ namespace AquaSolution.Server.Services.Administration.MenusService
                         Url = p.Url,
                         Order = p.Order,
                         Icon = p.Icon,
+                        IsActive = p.IsActive,
                         DesCription = p.Description,
                         Permissions = permissions
                             .Where(per => per.PageId == p.Id)
@@ -152,10 +160,11 @@ namespace AquaSolution.Server.Services.Administration.MenusService
             var maxOrder = await _menuRepo.GetMaxAsync(m => (int?)m.Order) ?? 0;
             var menu = new Menu
             {
-                Order = maxOrder+1,
+                Order = handleMenuDto.Order > 0 ? handleMenuDto.Order : maxOrder + 1,
                 Id = Guid.NewGuid(),
-                Name = handleMenuDto.Name,
-                Icon = handleMenuDto.Icon == null ? string.Empty : handleMenuDto.Icon,
+                Name = handleMenuDto.Name.Trim(),
+                Icon = handleMenuDto.Icon?.Trim() ?? string.Empty,
+                IsActive = handleMenuDto.IsActive
             };
             var permission = new Permission
             {
@@ -168,6 +177,38 @@ namespace AquaSolution.Server.Services.Administration.MenusService
             await _permissionRepo.InsertAsync(permission);
             await _menuRepo.InsertAsync(menu);
             return await _menuRepo.SaveChangesAsync() > 0;
+        }
+
+        public async Task<bool> UpdateMenu(HandleMenuDto handleMenuDto)
+        {
+            if (handleMenuDto.Id == Guid.Empty || string.IsNullOrWhiteSpace(handleMenuDto.Name))
+                return false;
+
+            var menu = await _menuRepo.GetByIdAsync(handleMenuDto.Id);
+            if (menu == null)
+                return false;
+
+            menu.Name = handleMenuDto.Name.Trim();
+            menu.Icon = handleMenuDto.Icon?.Trim() ?? string.Empty;
+            menu.Order = handleMenuDto.Order;
+            menu.IsActive = handleMenuDto.IsActive;
+
+            await _menuRepo.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> ToggleMenuActive(Guid id, bool isActive)
+        {
+            if (id == Guid.Empty)
+                return false;
+
+            var menu = await _menuRepo.GetByIdAsync(id);
+            if (menu == null)
+                return false;
+
+            menu.IsActive = isActive;
+            await _menuRepo.SaveChangesAsync();
+            return true;
         }
     }
 }

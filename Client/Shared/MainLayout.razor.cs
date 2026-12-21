@@ -280,7 +280,7 @@ namespace AquaSolution.Client.Shared
                     var isAdmin = (userDto?.Roles?.Any(r => string.Equals(r.Name, "Admin", StringComparison.OrdinalIgnoreCase)) ?? false)
                         || CurrentUser.Roles.Any(r => string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase));
                     if (isAdmin)
-                        menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetAllMenu");
+                        menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetAllMenu?includeInactive=false");
                     else
                         menu = await Http.GetFromJsonAsync<List<MenuDto>>($"api/Menu/GetMenu/{userId}");
 

@@ -1,4 +1,5 @@
-﻿@using AntDesign
+@using AntDesign
+@using AquaSolution.Client.Components.Common
 @using AquaSolution.Client.Modals.Administration.Icon
 @using AquaSolution.Shared.CommonDto
 @using AquaSolution.Shared.Enum
@@ -7,42 +8,60 @@
 @{
     RenderFragment footer = @<Template>
 
-        <Button OnClick="@SaveAsync" @key="@( "submit" )"
+        <Button OnClick="@SaveAsync" @key="@("submit")"
                 Type="ButtonType.Primary">
             Save
         </Button>
 
-        <Button Style="color:#808080" OnClick="@Close" @key="@("back")">Close</Button>
+        <Button OnClick="@Close" @key="@("back")">Close</Button>
 
     </Template>;
 }
-<Modal @bind-Visible="IsModalVisible" Style="z-index: 9999;width:500px" Footer="@footer">
+<Modal Title="@(_isEditMode ? "Edit Menu" : "Create Menu")"
+       @bind-Visible="IsModalVisible"
+       Width="560"
+       Footer="@footer">
     <Form @ref="@formRef"
           Model="@HandleMenuDto"
           Layout="FormLayout.Vertical"
           OnFinish="SaveAsync"
           ValidateMode="FormValidateMode.Complex"
           ValidateOnChange="true">
-        <Row Gutter="24">
-            <Col Span="12">
-            <FormItem Label="Menu Name" Required="true">
-                <TextArea ShowCount MinRows="1" MaxRows="1"
-                          @bind-Value="@HandleMenuDto.Name"
-                          AllowClear="true" />
-            </FormItem>
+        <Row Gutter="16">
+            <Col Span="16">
+                <FormItem Label="Menu Name" Required="true">
+                    <Input @bind-Value="@HandleMenuDto.Name"
+                           Placeholder="Nhập tên menu..."
+                           AllowClear="true" />
+                </FormItem>
             </Col>
-            <Col Span="12">
-            <FormItem Label="Icon">
-                <Button OnClick="() => { _visible = true; }">Icon Library</Button>
-                <CavModalIcon @bind-IconValue="HandleMenuDto.Icon" @bind-Visible="_visible"/>
-                  @if (!string.IsNullOrEmpty(HandleMenuDto.Icon))
-                {
-                    <Icon Type="@HandleMenuDto.Icon" Style="font-size:30px" Theme="IconThemeType.Outline"></Icon>
-                    <Text>@HandleMenuDto.Icon</text>
-                }
-            </FormItem>
+            <Col Span="8">
+                <FormItem Label="Order">
+                    <AntDesign.InputNumber @bind-Value="@HandleMenuDto.Order"
+                                           Min="0"
+                                           Style="width: 100%;" />
+                </FormItem>
             </Col>
         </Row>
+        <FormItem Label="Icon">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:34px;height:34px;border-radius:8px;background:#E0F2FE;border:1px solid #BAE6FD;color:#0068BD;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <ItsmIcon Type="@(string.IsNullOrWhiteSpace(HandleMenuDto.Icon) ? "appstore" : HandleMenuDto.Icon)"
+                              Style="font-size:18px;" />
+                </div>
+                <Input @bind-Value="@HandleMenuDto.Icon"
+                       Placeholder="Nhập tên icon hoặc chọn từ thư viện..."
+                       AllowClear="true"
+                       Style="flex:1;" />
+                <Button Type="ButtonType.Default" OnClick="() => { _visible = true; }">
+                    <Icon Type="appstore" /> Icon Library
+                </Button>
+            </div>
+            <CavModalIcon @bind-IconValue="HandleMenuDto.Icon" @bind-Visible="_visible" />
+        </FormItem>
+        <FormItem Label="Hiển thị trên Sidebar (IsActive)">
+            <Switch @bind-Checked="HandleMenuDto.IsActive" CheckedChildren="Hiện" UnCheckedChildren="Ẩn" />
+        </FormItem>
     </Form>
 </Modal>
 

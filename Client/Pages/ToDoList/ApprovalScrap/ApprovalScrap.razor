@@ -11,32 +11,24 @@
 <PageTitle>Approval Scrap</PageTitle>
 
 <style>
-    .fix-table-header table { border-collapse: collapse; }
-    .fix-table-header table thead th {
-        position: sticky !important;
-        z-index: 8 !important;
-        top: 0;
-        background-color: #fff;
-    }
-    .ant-table-content { min-height: unset !important; }
     .group-header {
         display: flex;
         align-items: center;
         gap: 8px;
         padding: 10px 16px;
-        background: #fafafa;
+        background: #F8FAFC;
         cursor: pointer;
         user-select: none;
-        border-bottom: 1px solid #f0f0f0;
+        border-bottom: 1px solid #E2E8F0;
     }
-    .group-header:hover { background: #f0f5ff; }
+    .group-header:hover { background: #F0F9FF; }
     .group-wrapper {
         margin-bottom: 10px;
-        border: 1px solid #e8e8e8;
-        border-radius: 6px;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
         overflow: hidden;
     }
-</style>
+    </style>
 
 <div class="mb-3">
     <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
@@ -73,7 +65,7 @@
 
         var (headerColor, groupLabel) = group.Key switch
         {
-            "InterView" => ("#1677ff", "Pending"),
+            "InterView" => ("#0284C7", "Pending"),
             "Approved"  => ("#52c41a", "Approved"),
             "Rejected"  => ("#ff4d4f", "Rejected"),
             _           => ("#faad14", group.Key)
@@ -166,11 +158,11 @@
                                     @{
                                         var (color, text) = row.Status switch
                                         {
-                                            StatusScrap.WaitingForApproval     => ("#1677ff", "Waiting for Approval"),
+                                            StatusScrap.WaitingForApproval     => ("#0284C7", "Waiting for Approval"),
                                             StatusScrap.WaitingForConfirmation => ("#fa8c16", "Waiting for Confirmation"),
                                             StatusScrap.Approved               => ("#52c41a", "Approved"),
                                             StatusScrap.Rejected               => ("#ff4d4f", "Rejected"),
-                                            StatusScrap.InterView              => ("#1677ff", "Waiting for Approval"),
+                                            StatusScrap.InterView              => ("#0284C7", "Waiting for Approval"),
                                             StatusScrap.Done                   => ("#722ed1", "Done"),
                                             _                                  => ("#faad14", "Pending")
                                         };
@@ -188,7 +180,7 @@
                                     @if (currentStep != null)
                                     {
                                         <div style="line-height:1.5">
-                                            <div style="font-size:12px; font-weight:600; color:#1677ff;">
+                                            <div style="font-size:12px; font-weight:600; color:#0284C7;">
                                                 Step @currentStep.Step — @currentStep.Title
                                             </div>
                                             <div style="font-size:11px; color:#555;">
@@ -216,7 +208,7 @@
                                         {
                                             StatusScrap.Approved  => ("#52c41a", "Approved"),
                                             StatusScrap.Rejected  => ("#ff4d4f", "Rejected"),
-                                            StatusScrap.InterView => ("#1677ff", "Pending"),
+                                            StatusScrap.InterView => ("#0284C7", "Pending"),
                                             _                     => ("#faad14", "Waiting")
                                         };
                                         <div>

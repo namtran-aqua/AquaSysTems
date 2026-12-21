@@ -1,0 +1,26 @@
+@using AntDesign
+@{
+    var resolved = !string.IsNullOrWhiteSpace(Type) ? Type.Trim() : Fallback;
+    var isFontAwesome = resolved.StartsWith("fa-", StringComparison.OrdinalIgnoreCase)
+        || resolved.StartsWith("fas ", StringComparison.OrdinalIgnoreCase)
+        || resolved.StartsWith("far ", StringComparison.OrdinalIgnoreCase)
+        || resolved.StartsWith("fab ", StringComparison.OrdinalIgnoreCase);
+}
+
+@if (isFontAwesome)
+{
+    <span class="anticon itsm-fa-icon @Class" style="line-height: 1; @Style" aria-hidden="true">
+        <i class="@resolved"></i>
+    </span>
+}
+else
+{
+    <Icon Type="@resolved" Theme="IconThemeType.Outline" Class="@Class" Style="@Style" />
+}
+
+@code {
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public string Fallback { get; set; } = "appstore";
+    [Parameter] public string? Style { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

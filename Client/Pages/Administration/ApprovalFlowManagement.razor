@@ -1,4 +1,4 @@
-﻿@page "/approval-flow-management"
+@page "/approval-flow-management"
 @using AntDesign
 @inject ModalService Modal
 @inject NavigationManager Navigation
@@ -10,12 +10,6 @@
 <PageTitle>Approval Flow</PageTitle>
 <div class="user-management-container">
     <div class="mb-3">
-        <style>
-            .custom-button-type {
-                height: 30px;
-                font-size: 12px;
-            }
-        </style>
         <button @onclick="CreatedApprovalFlow" class="btn btn-primary custom-button-type">
             <Icon Type="plus" />Created Flow
         </button> 

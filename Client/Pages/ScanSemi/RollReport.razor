@@ -1,4 +1,4 @@
-﻿@page "/report-roll"
+@page "/report-roll"
 @using AntDesign
 @inject IJSRuntime JS
 @inject ModalService modal
@@ -7,65 +7,32 @@
 @using AquaSolution.Shared.SemiReport
 <PageTitle>RollReport</PageTitle>
 <div class="mb-3">
-    <style>
-        .custom-button-type {
-            height: 30px;
-            font-size: 12px;
-        }
-
-        .fix-table-header table {
-            border-collapse: collapse;
-        }
-
-            .fix-table-header table thead th {
-                position: sticky !important;
-                z-index: 8 !important;
-                top: 0;
-                background-color: #fff;
-            }
-
-        .ant-table-content {
-            min-height: 65vh !important;
-        }
-
-        .ant-table-pagination {
-            position: fixed;
-            bottom: 0;
-            width: 100%;
-            z-index: 999;
-            background: white;
-            padding: 8px;
-            text-align: center;
-            box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.1);
-            background: transparent !important;
-        }
-
-
-
-        .custom-label {
-            background-color: #007bff;
-            color: white;
-            padding: 8px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            display: inline-block;
-            text-align: center;
-        }
-
-            .custom-label:hover {
-                background-color: #0056b3;
-            }
-    </style>
-    <div style="display: flex;  align-items: center; margin-bottom: 10px;">
+    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
 
         <!-- #region Search -->
-        <Input Placeholder="PackNo" Value="@PackNo" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="PackNoInputChanged" />
-        <button @onclick="Search" style="margin-left:5px;border-color:#fff"><Icon Type="search" /> Search</button>
-        <button @onclick="Reset" style="margin-left:5px;border-color:#fff"><Icon Type="undo" /> Reset</button>
-        <button @onclick="ExportExcel" style="margin-left:5px;border-color:#fff"><Icon Type="file-excel" /> Export Excel</button>
+        <Input Placeholder="PackNo" Value="@PackNo" style="width: 220px;" @onkeydown="HandleKeyDown" @oninput="PackNoInputChanged" />
+        <button type="button" @onclick="Search" class="itsm-btn-search"><Icon Type="search" /> Search</button>
+        <button type="button" @onclick="Reset"><Icon Type="undo" /> Reset</button>
+        <button type="button" @onclick="ExportExcel" class="itsm-btn-excel"><Icon Type="file-excel" /> Export Excel</button>
     </div>
     <!-- #endregion -->
 
+</div>
+<div class="itsm-table-fill">
+    <Table PageSize="20" TItem="RollReportDto"
+           @ref="_tableRef"
+           Size="TableSize.Small"
+           Bordered
+           Class="customTable fix-table-header"
+           DataSource="@_rollFilter">
+        <ColumnDefinitions Context="row">
+            <PropertyColumn Width="200px" HeaderStyle="text-align: center;" Title="PackNo" Property="c => c.PackNo"></PropertyColumn>
+            <PropertyColumn Width="100px" HeaderStyle="text-align: center;" Style="text-align: center;" Title="Result" Property="c => c.ResultText"></PropertyColumn>
+            <PropertyColumn Width="150px" HeaderStyle="text-align: center;" Sortable Title="ScanTime" Format="yyyy/MM/dd HH:mm:ss" Property="c => c.ScanTime"></PropertyColumn>
+            <PropertyColumn Width="150px" HeaderStyle="text-align: center;" Title="Roll Material (BOM) " Property="c => c.CusPackno"></PropertyColumn>
+            <PropertyColumn Width="150px" HeaderStyle="text-align: center;" Title="Inner Drum (BOM)" Property="c => c.ModelCode"></PropertyColumn>
+        </ColumnDefinitions>
+    </Table>
 </div>
 <script>
     window.saveAsFileRoll = async function (filename, bytesBase64) {
@@ -85,21 +52,4 @@
         link.click();
         URL.revokeObjectURL(link.href);
     }
-
-</script>
-<div class="itsm-table-fill">
-    <Table PageSize="20" TItem="RollReportDto"
-           @ref="_tableRef"
-           Size="TableSize.Small"
-           Bordered
-           Class="customTable fix-table-header"
-           DataSource="@_rollFilter">
-        <ColumnDefinitions Context="row">
-            <PropertyColumn Width="200px" HeaderStyle="text-align: center;" Title="PackNo" Property="c => c.PackNo"></PropertyColumn>
-            <PropertyColumn Width="100px" HeaderStyle="text-align: center;" Style="text-align: center;" Title="Result" Property="c => c.ResultText"></PropertyColumn>
-            <PropertyColumn Width="150px" HeaderStyle="text-align: center;" Sortable Title="ScanTime" Format="yyyy/MM/dd HH:mm:ss" Property="c => c.ScanTime"></PropertyColumn>
-            <PropertyColumn Width="150px" HeaderStyle="text-align: center;" Title="Roll Material (BOM) " Property="c => c.CusPackno"></PropertyColumn>
-            <PropertyColumn Width="150px" HeaderStyle="text-align: center;" Title="Inner Drum (BOM)" Property="c => c.ModelCode"></PropertyColumn>
-        </ColumnDefinitions>
-    </Table>
-</div> 
+</script> 
