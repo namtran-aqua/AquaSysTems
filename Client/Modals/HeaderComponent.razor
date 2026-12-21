@@ -28,7 +28,7 @@
                     <span class="user-id-header">ID: @userDto.WorkDayId</span>
                 }
             </div>
-            <Icon Type="down" Style="font-size: 11px; color: #64748b; margin-left: 2px;" />
+            <Icon Type="down" Style="font-size: 11px; color: #64748B; margin-left: 2px;" />
         </div>
         <div class="user-dropdown-menu">
             <a @onclick="DetailMyAccount"><Icon Type="user" /> <span>My profile</span></a>
@@ -60,31 +60,33 @@
         gap: 10px;
         padding: 4px 12px 4px 6px;
         border-radius: 20px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background: rgba(255, 255, 255, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        box-shadow: 0 2px 6px rgba(0, 60, 130, 0.14);
         cursor: pointer;
         user-select: none;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
         .user-dropdown-toggle:hover {
-            background: #f1f5f9;
-            border-color: #cbd5e1;
+            background: #FFFFFF;
+            border-color: #FFFFFF;
+            box-shadow: 0 3px 10px rgba(0, 60, 130, 0.2);
         }
 
     .avatar-initials {
         width: 32px;
         height: 32px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #005eb8, #3b82f6);
-        color: #ffffff;
+        background: linear-gradient(135deg, #0068BD, #0284C7);
+        color: #FFFFFF;
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 12px;
         font-weight: 700;
         flex-shrink: 0;
-        box-shadow: 0 2px 4px rgba(0, 94, 184, 0.2);
+        box-shadow: 0 2px 4px rgba(0, 104, 189, 0.24);
     }
 
     .avatar-img {
@@ -92,7 +94,7 @@
         height: 32px;
         border-radius: 50%;
         object-fit: cover;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #CBD5E1;
         flex-shrink: 0;
     }
 
@@ -104,14 +106,15 @@
 
     .user-fullname-header {
         font-size: 13px;
-        font-weight: 600;
-        color: #1e293b;
+        font-weight: 700;
+        color: #0F172A;
         line-height: 1.2;
     }
 
     .user-id-header {
         font-size: 11px;
-        color: #94a3b8;
+        font-weight: 500;
+        color: #64748B;
         line-height: 1.2;
     }
 
@@ -148,8 +151,8 @@
     }
 
         .user-dropdown-menu a:hover {
-            background-color: #f1f5f9;
-            color: #0078d4;
+            background-color: #F0F9FF;
+            color: #0068BD;
         }
 
         .user-dropdown-menu a.logout-item:hover {

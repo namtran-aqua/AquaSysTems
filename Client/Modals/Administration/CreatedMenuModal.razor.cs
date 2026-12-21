@@ -1,4 +1,4 @@
-﻿using AntDesign;
+using AntDesign;
 using AquaSolution.Shared.Enum;
 using AquaSolution.Shared.Menus;
 using Microsoft.AspNetCore.Components;
@@ -15,12 +15,34 @@ namespace AquaSolution.Client.Modals.Administration
         [Parameter] public EventCallback OnSave { get; set; }
         private Form<HandleMenuDto> formRef = new();
         private bool _visible = false;
+        private bool _isEditMode = false;
         #endregion
         #region Innit 
         public void ShowModal()
         {
+            _isEditMode = false;
             IsModalVisible = true;
-            HandleMenuDto = new HandleMenuDto();
+            HandleMenuDto = new HandleMenuDto
+            {
+                IsActive = true
+            };
+            StateHasChanged();
+        }
+
+        public void ShowEditModal(MenuDto menu)
+        {
+            _isEditMode = true;
+            IsModalVisible = true;
+            HandleMenuDto = new HandleMenuDto
+            {
+                Id = menu.Id,
+                Name = menu.Name,
+                Icon = menu.Icon,
+                Order = menu.Order,
+                IsActive = menu.IsActive,
+                Action = PermissionActionType.View,
+                Type = PermissionType.Menu
+            };
             StateHasChanged();
         }
         #endregion
@@ -28,23 +50,38 @@ namespace AquaSolution.Client.Modals.Administration
         private async Task SaveAsync()
         {
             var valid = formRef.Validate();
-            if (!valid)
+            if (!valid || string.IsNullOrWhiteSpace(HandleMenuDto.Name))
             {
-                return; 
+                if (string.IsNullOrWhiteSpace(HandleMenuDto.Name))
+                {
+                    await Message.Warning("Menu Name is required.");
+                }
+                return;
             }
+
             HandleMenuDto.Action = PermissionActionType.View;
             HandleMenuDto.Type = PermissionType.Menu;
-            var response = await Http.PostAsJsonAsync($"api/menu/create", HandleMenuDto);
+
+            HttpResponseMessage response;
+            if (_isEditMode)
+            {
+                response = await Http.PutAsJsonAsync("api/menu/update", HandleMenuDto);
+            }
+            else
+            {
+                response = await Http.PostAsJsonAsync("api/menu/create", HandleMenuDto);
+            }
+
             if (response.IsSuccessStatusCode)
             {
-                await Message.Success("Menu created successfully.");
+                await Message.Success(_isEditMode ? "Menu updated successfully." : "Menu created successfully.");
+                IsModalVisible = false;
                 await OnSave.InvokeAsync();
             }
             else
             {
-                await Message.Error("Failed to create Menu.");
+                await Message.Error(_isEditMode ? "Failed to update Menu." : "Failed to create Menu.");
             }
-            IsModalVisible = false;
         }
         private void Close()
         {

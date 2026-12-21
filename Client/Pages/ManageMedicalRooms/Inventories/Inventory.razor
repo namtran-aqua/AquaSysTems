@@ -1,4 +1,4 @@
-﻿@page "/inventory-management"
+@page "/inventory-management"
 @using AquaSolution.Client.Modals.ManageMedicalRooms.Products
 @using AquaSolution.Client.Modals.ManageMedicalRooms.ReportInventory
 @using AquaSolution.Client.Modals.ManageMedicalRooms.WarehouseExports
@@ -13,47 +13,12 @@
 @inject AuthenticationStateProvider AuthStateProvider
 <PageTitle>Inventory</PageTitle>
 <div class="mb-3">
-    <style>
-        .custom-button-type {
-            height: 30px;
-            font-size: 12px;
-        }
-
-        .fix-table-header table {
-            
-            border-collapse: collapse;
-        }
-
-            .fix-table-header table thead th {
-                position: sticky !important;
-                z-index: 8 !important;
-                top: 0;
-                background-color: #fff;
-            }
-
-        .ant-table-pagination {
-            position: fixed;
-            bottom: 0;
-            width: 100%;
-            z-index: 999;
-            background: white;
-            padding: 8px;
-            text-align: center;
-            box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.1);
-             background: transparent !important; 
-        }
-
-        .ant-table-content {
-            min-height: 65vh !important;
-        }
-    </style>
-
     <button @onclick="ExportReportMonth" class="btn btn-primary custom-button-type">
         <Icon Type="plus" />Xuất Báo Cáo
     </button>
     <Input Placeholder="Tên Thuốc" Value="@ProductName" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="ProductNameChange" />
-    <button @onclick="Search" style="margin-left:5px;border-color:#fff"><Icon Type="search" />Search</button>
-    <button @onclick="Reset" style="margin-left:5px;border-color:#fff"><Icon Type="undo" />Reset</button>
+    <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px"><Icon Type="search" />Search</button>
+    <button @onclick="Reset" style="margin-left:5px"><Icon Type="undo" />Reset</button>
 </div>
 <div class="itsm-table-fill">
     <Table PageSize="20" TItem="InventoryDto"

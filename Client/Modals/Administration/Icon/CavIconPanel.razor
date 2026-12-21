@@ -1,13 +1,53 @@
-﻿@using AntDesign
-<div class="panel-body" style="height: 400px; overflow-y:scroll">
-    <div style="border: 1px  #000000; width: 90%; margin: 0 auto;">
-        <RadioGroup @bind-Value="RadioValue" Size="InputSize.Large" OnChange="OnChange">
-            @foreach (var item in IconList)
+@using AntDesign
+@using AquaSolution.Client.Components.Common
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+    <Input Placeholder="Tìm icon theo tên hoặc tiếng Việt (vd: it, kpi, y tế, kho, phế liệu, user, chart...)"
+           Value="@_searchText"
+           @oninput="OnSearchInput"
+           AllowClear="true"
+           Style="flex:1;" />
+    @if (!string.IsNullOrWhiteSpace(RadioValue))
+    {
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:#E0F2FE;border:1px solid #BAE6FD;color:#0068BD;font-size:12.5px;font-weight:600;white-space:nowrap;">
+            <ItsmIcon Type="@RadioValue" Style="font-size:16px;" />
+            <span>@RadioValue</span>
+        </div>
+    }
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        @foreach (var cat in Categories)
+        {
+            var isActive = string.Equals(_selectedCategory, cat, StringComparison.Ordinal);
+            <button type="button"
+                    @onclick="() => SelectCategory(cat)"
+                    style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s ease;border:1px solid @(isActive ? "#0068BD" : "#CBD5E1");background:@(isActive ? "#0068BD" : "#FFFFFF");color:@(isActive ? "#FFFFFF" : "#475569");">
+                @cat
+            </button>
+        }
+    </div>
+    <span style="font-size:12px;color:#64748B;white-space:nowrap;">
+        @_filteredIcons.Count icon
+    </span>
+</div>
+<div class="panel-body" style="height: 380px; overflow-y: auto; padding: 6px; border: 1px solid #E2E8F0; border-radius: 8px; background: #F8FAFC;">
+    @if (_filteredIcons.Count == 0)
+    {
+        <div style="padding:48px 16px;text-align:center;color:#94A3B8;font-size:13px;">
+            Không tìm thấy icon phù hợp.
+        </div>
+    }
+    else
+    {
+        <RadioGroup @bind-Value="RadioValue" Size="InputSize.Large" OnChange="OnChange" Style="display:flex;flex-wrap:wrap;gap:6px;">
+            @foreach (var item in _filteredIcons)
             {
-                <Radio RadioButton Value="@(item)">
-                    <Icon Type="@item" Theme="IconThemeType.Outline" />
+                <Radio RadioButton Value="@item.Value" Style="height:auto;padding:7px 11px;border-radius:8px;background:#FFFFFF;">
+                    <span title="@($"{item.Value} ({item.Category})")" style="display:inline-flex;align-items:center;justify-content:center;font-size:18px;min-width:22px;">
+                        <ItsmIcon Type="@item.Value" />
+                    </span>
                 </Radio>
             }
         </RadioGroup>
-    </div>
+    }
 </div>
