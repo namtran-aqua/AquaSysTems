@@ -84,55 +84,99 @@
         .its-stats {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
-            gap: 8px;
+            gap: 10px;
             margin-bottom: 0;
         }
 
         .its-stat-card {
-            background-color: #ffffff;
-            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            border: 1.5px solid #CBD5E1;
+            border-left-width: 4px;
             border-radius: 10px;
-            padding: 9px 14px;
+            padding: 8px 13px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            justify-content: space-between;
+            gap: 8px;
             min-width: 0;
             cursor: pointer;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-            transition: all 0.15s ease;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
         }
 
             .its-stat-card:hover {
-                border-color: #93C5FD;
-                background-color: #F8FAFC;
-                box-shadow: 0 3px 10px rgba(0, 104, 189, 0.08);
+                transform: translateY(-2px);
+                box-shadow: 0 6px 16px rgba(15, 23, 42, 0.13);
             }
 
+        .its-stat-card.stat-indigo {
+            background: linear-gradient(135deg, #E0E7FF 0%, #EEF2FF 55%, #FFFFFF 100%);
+            border-color: #A5B4FC;
+            border-left-color: #4F46E5 !important;
+        }
+        .its-stat-card.stat-sky {
+            background: linear-gradient(135deg, #BAE6FD 0%, #E0F2FE 55%, #FFFFFF 100%);
+            border-color: #7DD3FC;
+            border-left-color: #0284C7 !important;
+        }
+        .its-stat-card.stat-amber {
+            background: linear-gradient(135deg, #FEF3C7 0%, #FFFFFF 75%);
+            border-color: #FDE68A;
+            border-left-color: #D97706 !important;
+        }
+        .its-stat-card.stat-slate {
+            background: linear-gradient(135deg, #E2E8F0 0%, #F1F5F9 55%, #FFFFFF 100%);
+            border-color: #94A3B8;
+            border-left-color: #64748B !important;
+        }
+        .its-stat-card.stat-green {
+            background: linear-gradient(135deg, #DCFCE7 0%, #FFFFFF 75%);
+            border-color: #BBF7D0;
+            border-left-color: #16A34A !important;
+        }
+        .its-stat-card.stat-red {
+            background: linear-gradient(135deg, #FEE2E2 0%, #FFFFFF 75%);
+            border-color: #FECACA;
+            border-left-color: #DC2626 !important;
+        }
+
+        .its-stat-left {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+
         .its-stat-icon-wrap {
-            width: 40px;
-            height: 40px;
-            border-radius: 9px;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
         }
 
         .its-stat-label {
-            font-size: 12px;
-            font-weight: 600;
-            color: #64748B;
-            margin-bottom: 2px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1E293B;
+            margin-bottom: 0;
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .its-stat-value {
-            font-size: 26px;
+            font-size: 19px;
             font-weight: 800;
             color: #0F172A;
-            line-height: 1.1;
+            line-height: 1;
             letter-spacing: -0.02em;
             font-variant-numeric: tabular-nums;
+            margin-left: auto;
+            flex-shrink: 0;
         }
 
         @@media (max-width: 1180px) {
@@ -141,12 +185,12 @@
             }
         }
 
-        .its-stat-value.indigo { color: #4F46E5; }
-        .its-stat-value.sky    { color: #0284C7; }
-        .its-stat-value.amber  { color: #D97706; }
-        .its-stat-value.slate  { color: #64748B; }
-        .its-stat-value.green  { color: #16A34A; }
-        .its-stat-value.red    { color: #DC2626; }
+        .its-stat-value.indigo, .its-stat-card.stat-indigo .its-stat-label { color: #4F46E5; }
+        .its-stat-value.sky,    .its-stat-card.stat-sky .its-stat-label    { color: #0284C7; }
+        .its-stat-value.amber,  .its-stat-card.stat-amber .its-stat-label  { color: #D97706; }
+        .its-stat-value.slate,  .its-stat-card.stat-slate .its-stat-label  { color: #64748B; }
+        .its-stat-value.green,  .its-stat-card.stat-green .its-stat-label  { color: #16A34A; }
+        .its-stat-value.red,    .its-stat-card.stat-red .its-stat-label    { color: #DC2626; }
 
         /* ── Toolbar ── */
         .its-toolbar {
@@ -372,59 +416,59 @@
     <div class="its-header-bar">
     <!-- Stats -->
     <div class="its-stats">
-        <div class="its-stat-card" @onclick='() => FilterByStatus("Total")'>
-            <div class="its-stat-icon-wrap" style="background:#EEF2FF;">
-                <Icon Type="unordered-list" Theme="IconThemeType.Outline" Style="font-size:16px;color:#4F46E5;" />
-            </div>
-            <div>
+        <div class="its-stat-card stat-indigo" @onclick='() => FilterByStatus("Total")'>
+            <div class="its-stat-left">
+                <div class="its-stat-icon-wrap" style="background:#4F46E5;">
+                    <Icon Type="unordered-list" Theme="IconThemeType.Outline" Style="font-size:14px;color:#FFFFFF;" />
+                </div>
                 <div class="its-stat-label">Total</div>
-                <div class="its-stat-value indigo">@_statTotal</div>
             </div>
+            <div class="its-stat-value indigo">@_statTotal</div>
         </div>
-        <div class="its-stat-card" @onclick='() => FilterByStatus("Open")'>
-            <div class="its-stat-icon-wrap" style="background:#E0F2FE;">
-                <Icon Type="clock-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#0284C7;" />
-            </div>
-            <div>
+        <div class="its-stat-card stat-sky" @onclick='() => FilterByStatus("Open")'>
+            <div class="its-stat-left">
+                <div class="its-stat-icon-wrap" style="background:#0284C7;">
+                    <Icon Type="clock-circle" Theme="IconThemeType.Outline" Style="font-size:14px;color:#FFFFFF;" />
+                </div>
                 <div class="its-stat-label">Open</div>
-                <div class="its-stat-value sky">@_statOpen</div>
             </div>
+            <div class="its-stat-value sky">@_statOpen</div>
         </div>
-        <div class="its-stat-card" @onclick='() => FilterByStatus("InProgress")'>
-            <div class="its-stat-icon-wrap" style="background:#FEF3C7;">
-                <Icon Type="sync" Theme="IconThemeType.Outline" Style="font-size:16px;color:#D97706;" />
-            </div>
-            <div>
+        <div class="its-stat-card stat-amber" @onclick='() => FilterByStatus("InProgress")'>
+            <div class="its-stat-left">
+                <div class="its-stat-icon-wrap" style="background:#D97706;">
+                    <Icon Type="sync" Theme="IconThemeType.Outline" Style="font-size:14px;color:#FFFFFF;" />
+                </div>
                 <div class="its-stat-label">In progress</div>
-                <div class="its-stat-value amber">@_statInProgress</div>
             </div>
+            <div class="its-stat-value amber">@_statInProgress</div>
         </div>
-        <div class="its-stat-card" @onclick='() => FilterByStatus("OnHold")'>
-            <div class="its-stat-icon-wrap" style="background:#F1F5F9;">
-                <Icon Type="pause-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#64748B;" />
-            </div>
-            <div>
+        <div class="its-stat-card stat-slate" @onclick='() => FilterByStatus("OnHold")'>
+            <div class="its-stat-left">
+                <div class="its-stat-icon-wrap" style="background:#64748B;">
+                    <Icon Type="pause-circle" Theme="IconThemeType.Outline" Style="font-size:14px;color:#FFFFFF;" />
+                </div>
                 <div class="its-stat-label">On Hold</div>
-                <div class="its-stat-value slate">@_statOnHold</div>
             </div>
+            <div class="its-stat-value slate">@_statOnHold</div>
         </div>
-        <div class="its-stat-card" @onclick='() => FilterByStatus("Resolved")'>
-            <div class="its-stat-icon-wrap" style="background:#DCFCE7;">
-                <Icon Type="check-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#16A34A;" />
-            </div>
-            <div>
+        <div class="its-stat-card stat-green" @onclick='() => FilterByStatus("Resolved")'>
+            <div class="its-stat-left">
+                <div class="its-stat-icon-wrap" style="background:#16A34A;">
+                    <Icon Type="check-circle" Theme="IconThemeType.Outline" Style="font-size:14px;color:#FFFFFF;" />
+                </div>
                 <div class="its-stat-label">Resolved</div>
-                <div class="its-stat-value green">@_statResolved</div>
             </div>
+            <div class="its-stat-value green">@_statResolved</div>
         </div>
-        <div class="its-stat-card" @onclick='() => FilterByStatus("Cancel")'>
-            <div class="its-stat-icon-wrap" style="background:#FEE2E2;">
-                <Icon Type="close-circle" Theme="IconThemeType.Outline" Style="font-size:16px;color:#DC2626;" />
-            </div>
-            <div>
+        <div class="its-stat-card stat-red" @onclick='() => FilterByStatus("Cancel")'>
+            <div class="its-stat-left">
+                <div class="its-stat-icon-wrap" style="background:#DC2626;">
+                    <Icon Type="close-circle" Theme="IconThemeType.Outline" Style="font-size:14px;color:#FFFFFF;" />
+                </div>
                 <div class="its-stat-label">Cancel</div>
-                <div class="its-stat-value red">@_statCancel</div>
             </div>
+            <div class="its-stat-value red">@_statCancel</div>
         </div>
     </div>
 
