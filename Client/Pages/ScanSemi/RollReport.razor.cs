@@ -68,17 +68,6 @@ namespace AquaSolution.Client.Pages.ScanSemi
 
         #region Search
         private string? PackNo { get; set; }
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void PackNoInputChanged(ChangeEventArgs e)
-        {
-            PackNo = e.Value?.ToString();
-        }
         private Task Search()
         {
             try

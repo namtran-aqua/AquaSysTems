@@ -16,7 +16,7 @@
     <button @onclick="ExportReportMonth" class="btn btn-primary custom-button-type">
         <Icon Type="plus" />Xuất Báo Cáo
     </button>
-    <Input Placeholder="Tên Thuốc" Value="@ProductName" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="ProductNameChange" />
+    <ItsmSearchInput Placeholder="Tên Thuốc" @bind-Value="ProductName" Style="margin-left:2px;width:190px;font-size:12px" OnPressEnter="Search" />
     <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px"><Icon Type="search" />Search</button>
     <button @onclick="Reset" style="margin-left:5px"><Icon Type="undo" />Reset</button>
 </div>

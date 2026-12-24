@@ -10,8 +10,8 @@
     <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
 
         <!-- #region Search -->
-        <Input Placeholder="PcbCode" Value="@PcbCode" style="width: 210px;" @onkeydown="HandleKeyDown" @oninput="PcbCodeInputChanged" />
-        <Input Placeholder="IntermediateCode" Value="@IntermediateCode" style="width: 210px;" @onkeydown="HandleKeyDown" @oninput="IntermediateCodeInputChanged" />
+        <ItsmSearchInput Placeholder="PcbCode" @bind-Value="PcbCode" Style="width: 210px;" OnPressEnter="Search" />
+        <ItsmSearchInput Placeholder="IntermediateCode" @bind-Value="IntermediateCode" Style="width: 210px;" OnPressEnter="Search" />
         <button type="button" @onclick="Search" class="itsm-btn-search"><Icon Type="search" /> Search</button>
         <button type="button" @onclick="Reset"><Icon Type="undo" /> Reset</button>
         <button type="button" @onclick="ExportExcel" class="itsm-btn-excel"><Icon Type="file-excel" /> Export Excel</button>

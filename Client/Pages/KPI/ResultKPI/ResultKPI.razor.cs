@@ -324,21 +324,6 @@ namespace AquaSolution.Client.Pages.KPI.ResultKPI
 
         private string? WorkDayId { get; set; }
         private string? FullName { get; set; }
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void WorkDayIdInputChanged(ChangeEventArgs e)
-        {
-            WorkDayId = e.Value?.ToString();
-        }
-        private void FullNameInputChanged(ChangeEventArgs e)
-        {
-            FullName = e.Value?.ToString();
-        }
         private Task Search()
         {
             try

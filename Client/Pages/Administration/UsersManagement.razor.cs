@@ -71,12 +71,13 @@ namespace AquaSolution.Client.Pages.Administration
                 {
                     user.FullName ??= string.Empty;
                     user.WorkDayId ??= string.Empty;
+                    user.Email ??= string.Empty;
                     user.DepartmentName ??= string.Empty;
                     user.FactoryName ??= string.Empty;
                     user.PositionName ??= string.Empty;
                 }
 
-                _userFilter = _users;
+                await Search();
                 Loading = false;
             }
             catch (Exception ex)
@@ -173,46 +174,29 @@ namespace AquaSolution.Client.Pages.Administration
 
         #endregion
         #region Search
-        private string? WorkDayId { get; set; }
-        private string? FullName { get; set; }
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void WorkDayIdInputChanged(ChangeEventArgs e)
-        {
-            WorkDayId = e.Value?.ToString();
-        }
-        private void FullNameInputChanged(ChangeEventArgs e)
-        {
-            FullName = e.Value?.ToString();
-        }
+        private string? SearchKeyword { get; set; }
+
         private Task Search()
         {
             try
             {
-                var workDayId = StringHelper.NormalizeText(WorkDayId?.Trim());
-                var fullName = StringHelper.NormalizeText(FullName?.Trim());
+                var rawKeyword = SearchKeyword?.Trim();
+                var normalizedKeyword = StringHelper.NormalizeText(rawKeyword);
 
                 if (_users != null)
                 {
-                    var filtered = _users
-                        .Where(x =>
-                            (string.IsNullOrWhiteSpace(workDayId) || (!string.IsNullOrEmpty(x.WorkDayId) && StringHelper.NormalizeText(x.WorkDayId).Contains(workDayId))) &&
-                            (string.IsNullOrWhiteSpace(fullName) || (!string.IsNullOrEmpty(x.FullName) && StringHelper.NormalizeText(x.FullName).Contains(fullName)))
-                        )
-                        .ToList();
-
-                    if (string.IsNullOrWhiteSpace(workDayId) &&
-                        string.IsNullOrWhiteSpace(fullName))
+                    if (string.IsNullOrWhiteSpace(normalizedKeyword))
                     {
-                        filtered = _users;
+                        _userFilter = _users;
                     }
-
-                    _userFilter = filtered;
+                    else
+                    {
+                        // Chỉ tìm cả phần tên miền (@aquavietnam.vn) khi người dùng chủ động gõ ký tự '@'
+                        var searchFullEmail = rawKeyword!.Contains('@');
+                        _userFilter = _users
+                            .Where(x => IsMatchUser(x, normalizedKeyword, searchFullEmail))
+                            .ToList();
+                    }
                 }
             }
             catch (Exception ex)
@@ -222,10 +206,37 @@ namespace AquaSolution.Client.Pages.Administration
 
             return Task.CompletedTask;
         }
+
+        private static bool IsMatchUser(UserDto user, string normalizedKeyword, bool searchFullEmail)
+        {
+            if (!string.IsNullOrEmpty(user.WorkDayId) &&
+                StringHelper.NormalizeText(user.WorkDayId).Contains(normalizedKeyword, StringComparison.Ordinal))
+                return true;
+
+            if (!string.IsNullOrEmpty(user.FullName) &&
+                StringHelper.NormalizeText(user.FullName).Contains(normalizedKeyword, StringComparison.Ordinal))
+                return true;
+
+            if (!string.IsNullOrWhiteSpace(user.Email))
+            {
+                var emailTarget = user.Email.Trim();
+                if (!searchFullEmail)
+                {
+                    var atIndex = emailTarget.IndexOf('@');
+                    if (atIndex >= 0)
+                        emailTarget = emailTarget.Substring(0, atIndex);
+                }
+
+                if (StringHelper.NormalizeText(emailTarget).Contains(normalizedKeyword, StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
+
         private async Task Reset()
         {
-            WorkDayId = null;
-            FullName = null;
+            SearchKeyword = string.Empty;
             _userFilter = _users;
             _tableRef?.ReloadData();
             await InvokeAsync(StateHasChanged);

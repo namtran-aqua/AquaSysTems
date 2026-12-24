@@ -23,7 +23,7 @@
         <InputFile OnChange="HandleKPITaskFile"
                    accept=".xlsx,.xls" />
         <!-- #region Search -->
-        <Input Placeholder="Task Name" Value="@TaskName" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="TaskNameInputChanged" />
+        <ItsmSearchInput Placeholder="Task Name" @bind-Value="TaskName" Style="margin-left:2px;width:190px;font-size:12px" OnPressEnter="Search" />
         <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px"><Icon Type="search" />Search</button>
         <button @onclick="Reset" style="margin-left:5px"><Icon Type="undo" />Reset</button>
 

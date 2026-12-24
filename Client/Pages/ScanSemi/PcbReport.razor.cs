@@ -69,21 +69,6 @@ namespace AquaSolution.Client.Pages.ScanSemi
         #region Search
         private string? PcbCode { get; set; }
         private string? IntermediateCode { get; set; }
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void PcbCodeInputChanged(ChangeEventArgs e)
-        {
-            PcbCode = e.Value?.ToString();
-        }
-        private void IntermediateCodeInputChanged(ChangeEventArgs e)
-        {
-            IntermediateCode = e.Value?.ToString();
-        }
         private Task Search()
         {
             try

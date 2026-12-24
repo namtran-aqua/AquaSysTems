@@ -1,0 +1,183 @@
+@using AntDesign
+@implements IHandleEvent
+@implements IDisposable
+
+@if (Prefix != null || AllowClear)
+{
+    <span class="@($"ant-input-affix-wrapper {Class}".Trim())" style="@Style">
+        @if (Prefix != null)
+        {
+            <span class="ant-input-prefix">@Prefix</span>
+        }
+        <input type="text"
+               class="ant-input"
+               placeholder="@Placeholder"
+               value="@_currentValue"
+               disabled="@Disabled"
+               @oninput="HandleInput"
+               @onchange="HandleChange"
+               @onkeydown="HandleKeyDown" />
+        @if (AllowClear && !string.IsNullOrEmpty(_currentValue) && !Disabled)
+        {
+            <span class="ant-input-suffix">
+                <span class="ant-input-clear-icon"
+                      role="button"
+                      tabindex="-1"
+                      title="Xóa"
+                      @onclick="HandleClear">
+                    <Icon Type="close-circle" Theme="IconThemeType.Fill" />
+                </span>
+            </span>
+        }
+    </span>
+}
+else
+{
+    <input type="text"
+           class="@($"ant-input {Class}".Trim())"
+           style="@Style"
+           placeholder="@Placeholder"
+           value="@_currentValue"
+           disabled="@Disabled"
+           @oninput="HandleInput"
+           @onchange="HandleChange"
+           @onkeydown="HandleKeyDown" />
+}
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnPressEnter { get; set; }
+    [Parameter] public EventCallback<string?> OnSearch { get; set; }
+    [Parameter] public EventCallback OnClear { get; set; }
+    [Parameter] public RenderFragment? Prefix { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+    [Parameter] public bool AllowClear { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public int DebounceMilliseconds { get; set; } = 0;
+
+    private string _currentValue = string.Empty;
+    private string _lastSyncedValue = string.Empty;
+    private CancellationTokenSource? _debounceCts;
+
+    protected override void OnParametersSet()
+    {
+        var incoming = Value ?? string.Empty;
+        if (!string.Equals(incoming, _lastSyncedValue, StringComparison.Ordinal))
+        {
+            CancelDebounce();
+            _currentValue = incoming;
+            _lastSyncedValue = incoming;
+        }
+    }
+
+    // Chặn Blazor tự động gọi StateHasChanged sau mỗi phím gõ (@oninput/@onkeydown)
+    Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg)
+        => item.InvokeAsync(arg);
+
+    private void HandleInput(ChangeEventArgs e)
+    {
+        var hadValue = !string.IsNullOrEmpty(_currentValue);
+        _currentValue = e.Value?.ToString() ?? string.Empty;
+        var hasValue = !string.IsNullOrEmpty(_currentValue);
+
+        // Chỉ render lại đúng ô input này khi ẩn/hiện nút Clear (tránh nhảy con trỏ & bộ gõ tiếng Việt)
+        if (AllowClear && hadValue != hasValue)
+        {
+            StateHasChanged();
+        }
+
+        if (DebounceMilliseconds > 0)
+        {
+            ScheduleDebouncedSync(_currentValue);
+        }
+    }
+
+    private async Task HandleChange(ChangeEventArgs e)
+    {
+        CancelDebounce();
+        _currentValue = e.Value?.ToString() ?? _currentValue;
+        await SyncToParentAsync(_currentValue, invokeOnSearch: DebounceMilliseconds > 0, forceSearch: false);
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter") return;
+
+        CancelDebounce();
+        await SyncToParentAsync(_currentValue, invokeOnSearch: true, forceSearch: true);
+        if (OnPressEnter.HasDelegate)
+        {
+            await OnPressEnter.InvokeAsync();
+        }
+    }
+
+    private async Task HandleClear()
+    {
+        CancelDebounce();
+        _currentValue = string.Empty;
+        StateHasChanged();
+
+        await SyncToParentAsync(string.Empty, invokeOnSearch: DebounceMilliseconds > 0, forceSearch: true);
+        if (OnClear.HasDelegate)
+        {
+            await OnClear.InvokeAsync();
+        }
+    }
+
+    private async void ScheduleDebouncedSync(string snapshot)
+    {
+        CancelDebounce();
+        var cts = new CancellationTokenSource();
+        _debounceCts = cts;
+
+        try
+        {
+            await Task.Delay(DebounceMilliseconds, cts.Token);
+            if (!cts.IsCancellationRequested)
+            {
+                await InvokeAsync(() => SyncToParentAsync(snapshot, invokeOnSearch: true, forceSearch: false));
+            }
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private async Task SyncToParentAsync(string value, bool invokeOnSearch, bool forceSearch)
+    {
+        var changed = !string.Equals(_lastSyncedValue, value, StringComparison.Ordinal);
+        _lastSyncedValue = value;
+
+        if (changed && ValueChanged.HasDelegate)
+        {
+            await ValueChanged.InvokeAsync(value);
+        }
+
+        if (invokeOnSearch && (changed || forceSearch) && OnSearch.HasDelegate)
+        {
+            await OnSearch.InvokeAsync(value);
+        }
+    }
+
+    private void CancelDebounce()
+    {
+        if (_debounceCts != null)
+        {
+            try
+            {
+                _debounceCts.Cancel();
+                _debounceCts.Dispose();
+            }
+            catch { }
+            _debounceCts = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        CancelDebounce();
+    }
+}

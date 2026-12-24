@@ -58,6 +58,7 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
         private int _statCancel = 0;
         private int _statOnHold = 0;
         private bool _isReady;
+        private bool _deepLinkChecked;
         private Guid? _openedDeepLinkId;
         #endregion
 
@@ -85,8 +86,9 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
 
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
-            if (_isReady)
+            if (_isReady && !_deepLinkChecked)
             {
+                _deepLinkChecked = true;
                 await TryOpenDeepLinkAsync();
             }
         }
@@ -292,15 +294,6 @@ namespace AquaSolution.Client.Pages.ITSuport.RequestSuport
         #endregion
 
         #region Filter & Search
-        private void RequesterNameInputChanged(ChangeEventArgs e) => RequesterName = e.Value?.ToString();
-        private void RequesteremailInputChanged(ChangeEventArgs e) => Requesteremail = e.Value?.ToString();
-        private void TicketCodeInputChanged(ChangeEventArgs e) => TicketCode = e.Value?.ToString();
-
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter") await Search();
-        }
-
         private async Task Search()
         {
             _currentPage = 1;

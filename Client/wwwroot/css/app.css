@@ -664,17 +664,31 @@ a, .btn-link {
     transition: color 0.15s ease;
 }
 
-.main-body .ant-input-affix-wrapper-focused .ant-input-prefix .anticon {
+.main-body .ant-input-affix-wrapper-focused .ant-input-prefix .anticon,
+.main-body .ant-input-affix-wrapper:focus-within .ant-input-prefix .anticon {
     color: #0284C7 !important;
 }
 
     .main-body .ant-input:focus,
     .main-body .ant-input-affix-wrapper-focused,
+    .main-body .ant-input-affix-wrapper:focus-within,
     .main-body .ant-select-focused .ant-select-selector,
     .main-body .ant-picker-focused {
         border-color: #0284C7 !important;
         box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16) !important;
     }
+
+.ant-input-affix-wrapper .ant-input-clear-icon {
+    color: #94A3B8;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    transition: color 0.15s ease;
+}
+
+.ant-input-affix-wrapper .ant-input-clear-icon:hover {
+    color: #475569;
+}
 
 /* Modal đồng bộ */
 .ant-modal {
