@@ -363,3 +363,9 @@ MigrationBackup/
 FodyWeavers.xsd
 
 Server/google-credentials.json
+
+# Environment-specific appsettings (managed via GitHub Secrets in CI/CD)
+Server/appsettings.json
+Server/appsettings.Staging.json
+Server/appsettings.Production.json
+AquaSolution.Data/appsettings.data.json
