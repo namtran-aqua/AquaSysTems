@@ -1,0 +1,74 @@
+name: Build & Deploy Staging (server14)
+
+on:
+  push:
+    branches:
+      - staging
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy-staging:
+    name: Build & Deploy Staging
+    runs-on: [self-hosted, Windows, staging]
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Validate Staging secrets & variables
+        env:
+          APPSETTINGS_JSON: ${{ secrets.STAGING_APPSETTINGS_JSON }}
+          SITE_PATH: ${{ vars.STAGING_IIS_SITE_PATH }}
+          APP_POOL: ${{ vars.STAGING_IIS_APP_POOL }}
+          BACKUP_DIR: ${{ vars.STAGING_BACKUP_DIR }}
+          HEALTH_URL: ${{ vars.STAGING_HEALTH_CHECK_URL }}
+        run: |
+          $missing = @()
+          if ([string]::IsNullOrWhiteSpace($env:APPSETTINGS_JSON)) { $missing += "secrets.STAGING_APPSETTINGS_JSON" }
+          if ([string]::IsNullOrWhiteSpace($env:SITE_PATH))        { $missing += "vars.STAGING_IIS_SITE_PATH" }
+          if ([string]::IsNullOrWhiteSpace($env:APP_POOL))         { $missing += "vars.STAGING_IIS_APP_POOL" }
+          if ([string]::IsNullOrWhiteSpace($env:BACKUP_DIR))       { $missing += "vars.STAGING_BACKUP_DIR" }
+          if ([string]::IsNullOrWhiteSpace($env:HEALTH_URL))       { $missing += "vars.STAGING_HEALTH_CHECK_URL" }
+          if ($missing.Count -gt 0) {
+            Write-Error "Thieu cau hinh GitHub Actions: $($missing -join ', ')"
+            exit 1
+          }
+          Write-Host "All required Staging secrets & variables are configured."
+
+      - name: Build & Publish AquaSolution.Server (Release)
+        run: |
+          $publishDir = Join-Path $env:RUNNER_TEMP "itsm-staging-$env:GITHUB_RUN_ID"
+          if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
+          dotnet publish Server/AquaSolution.Server.csproj -c Release -o $publishDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -Path $env:GITHUB_ENV -Value "PUBLISH_DIR=$publishDir"
+
+      - name: Deploy to IIS Staging (server14)
+        env:
+          APPSETTINGS_JSON: ${{ secrets.STAGING_APPSETTINGS_JSON }}
+          SITE_PATH: ${{ vars.STAGING_IIS_SITE_PATH }}
+          APP_POOL: ${{ vars.STAGING_IIS_APP_POOL }}
+          BACKUP_DIR: ${{ vars.STAGING_BACKUP_DIR }}
+          HEALTH_URL: ${{ vars.STAGING_HEALTH_CHECK_URL }}
+        run: |
+          & ".\.github\scripts\deploy-iis.ps1" `
+            -PublishDir $env:PUBLISH_DIR `
+            -SitePath $env:SITE_PATH `
+            -AppPoolName $env:APP_POOL `
+            -BackupDir $env:BACKUP_DIR `
+            -HealthCheckUrl $env:HEALTH_URL `
+            -KeepBackups 5
+
+      - name: Clean up temporary publish folder
+        if: always()
+        run: |
+          if ($env:PUBLISH_DIR -and (Test-Path $env:PUBLISH_DIR)) {
+            Remove-Item $env:PUBLISH_DIR -Recurse -Force -ErrorAction SilentlyContinue
+          }

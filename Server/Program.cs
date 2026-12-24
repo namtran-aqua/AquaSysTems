@@ -192,6 +192,14 @@ app.UseAuthorization();
 app.MapRazorPages();
 app.MapControllers();
 app.MapHub<SignalrHub>("/signalrhub");
-app.MapFallbackToFile("index.html"); // Blazor fallback (phải cuối cùng)
+app.MapFallback(async context =>
+{
+    var file = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+    using var reader = new StreamReader(file.CreateReadStream());
+    var html = await reader.ReadToEndAsync();
+    var baseHref = $"{context.Request.PathBase.Value?.TrimEnd('/')}/";
+    context.Response.ContentType = "text/html; charset=utf-8";
+    await context.Response.WriteAsync(html.Replace("<base href=\"/\" />", $"<base href=\"{baseHref}\" />"));
+}); // Blazor fallback (phải cuối cùng)
 
 app.Run();
