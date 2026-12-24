@@ -16,11 +16,10 @@
 <div class="mb-3">
     <div style="display: flex;  align-items: center; margin-bottom: 10px; ">
         <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;margin-left:5px">
-            <Input Placeholder="Tên người yêu cầu"
-                   Value="@RequesterName"
-                   style="width:170px;font-size:12px"
-                   @onkeydown="HandleKeyDown"
-                   @oninput="RequesterNameInputChanged" />
+            <ItsmSearchInput Placeholder="Tên người yêu cầu"
+                             @bind-Value="RequesterName"
+                             Style="width:170px;font-size:12px"
+                             OnPressEnter="Search" />
             <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px">
                 <Icon Type="search" />Search
             </button>

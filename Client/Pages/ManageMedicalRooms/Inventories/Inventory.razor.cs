@@ -50,18 +50,7 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.Inventories
         }
         #endregion
         #region Search
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
         private string? ProductName { get; set; }
-        private void ProductNameChange(ChangeEventArgs e)
-        {
-            ProductName = e.Value?.ToString();
-        }
         private async Task Search()
         {
             var productName = StringHelper.NormalizeText(ProductName?.Trim());

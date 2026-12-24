@@ -279,9 +279,9 @@ namespace AquaSolution.Client.Modals.Administration.Icon
             RebuildFilter();
         }
 
-        private void OnSearchInput(ChangeEventArgs e)
+        private void OnSearchChanged(string? value)
         {
-            _searchText = e.Value?.ToString() ?? string.Empty;
+            _searchText = value ?? string.Empty;
             RebuildFilter();
         }
 

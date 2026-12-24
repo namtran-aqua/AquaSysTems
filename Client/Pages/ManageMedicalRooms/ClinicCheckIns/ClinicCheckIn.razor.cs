@@ -144,18 +144,6 @@ namespace AquaSolution.Client.Pages.ManageMedicalRooms.ClinicCheckIns
             await InvokeAsync(StateHasChanged);
 
         }
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void RequesterNameInputChanged(ChangeEventArgs e)
-        {
-            RequesterName = e.Value?.ToString();
-        }
-
 
         private Table<MyRequestClinicDto> tableRef;
         #endregion

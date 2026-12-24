@@ -37,14 +37,14 @@
             </button>
         }
         <!-- #region Search -->
-        <Input Placeholder="WorkDayId" Value="@WorkDayId"
-               style="margin-left:2px;width:190px;font-size:12px"
-               @onkeydown="HandleKeyDown"
-               @oninput="WorkDayIdInputChanged" />
-        <Input Placeholder="Full Name" Value="@FullName"
-               style="margin-left:2px;width:190px;font-size:12px"
-               @onkeydown="HandleKeyDown"
-               @oninput="FullNameInputChanged" />
+        <ItsmSearchInput Placeholder="Search by Name, WorkDayId, or Email..."
+                         @bind-Value="SearchKeyword"
+                         Style="margin-left:2px;width:320px;font-size:12px"
+                         AllowClear="true"
+                         OnPressEnter="Search"
+                         OnClear="Search">
+            <Prefix><Icon Type="search" /></Prefix>
+        </ItsmSearchInput>
         <button @onclick="Search" class="itsm-btn-search" style="margin-left:5px"><Icon Type="search" />Search</button>
         <button @onclick="Reset" style="margin-left:5px"><Icon Type="undo" />Reset</button>
     </div>

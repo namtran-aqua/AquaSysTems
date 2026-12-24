@@ -461,9 +461,9 @@
                         </Select>
                     </div>
                     <div style="flex: 1; min-width: 210px; max-width: 320px;">
-                        <Input Placeholder="Tìm Mã NV, Tên NV..." Value="@searchKeyword" @oninput="SearchInputChanged" AllowClear="true">
+                        <ItsmSearchInput Placeholder="Tìm Mã NV, Tên NV..." @bind-Value="searchKeyword" DebounceMilliseconds="300" OnSearch="OnScopeSearch" AllowClear="true">
                             <Prefix><Icon Type="search" Style="color:#94a3b8;" /></Prefix>
-                        </Input>
+                        </ItsmSearchInput>
                     </div>
                 </div>
 
@@ -602,9 +602,9 @@
                         </Select>
                     </div>
                     <div style="flex: 1; min-width: 220px; max-width: 340px;">
-                        <Input Placeholder="Tìm Mã NV, Tên NV, Chức vụ..." Value="@matrixSearchKeyword" @oninput="MatrixSearchInputChanged" AllowClear="true">
+                        <ItsmSearchInput Placeholder="Tìm Mã NV, Tên NV, Chức vụ..." @bind-Value="matrixSearchKeyword" DebounceMilliseconds="300" OnSearch="OnMatrixSearch" AllowClear="true">
                             <Prefix><Icon Type="search" Style="color:#94a3b8;" /></Prefix>
-                        </Input>
+                        </ItsmSearchInput>
                     </div>
                     <Button Type="ButtonType.Default" Icon="reload" OnClick="LoadMatrixData" Loading="@isLoadingMatrix">
                         Tải lại
@@ -764,9 +764,9 @@
                         </Select>
                     </div>
                     <div style="flex: 1; min-width: 220px; max-width: 340px;">
-                        <Input Placeholder="Tìm Mã NV, Họ tên, Chức vụ..." Value="@missingSearchKeyword" @oninput="MissingSearchInputChanged" AllowClear="true">
+                        <ItsmSearchInput Placeholder="Tìm Mã NV, Họ tên, Chức vụ..." @bind-Value="missingSearchKeyword" DebounceMilliseconds="300" OnSearch="OnMissingSearch" AllowClear="true">
                             <Prefix><Icon Type="search" Style="color:#94a3b8;" /></Prefix>
-                        </Input>
+                        </ItsmSearchInput>
                     </div>
                     <Button Type="ButtonType.Default" Icon="reload" OnClick="LoadMissingData" Loading="@isLoadingMissing">
                         Tải lại

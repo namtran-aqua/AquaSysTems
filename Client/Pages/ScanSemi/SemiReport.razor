@@ -43,11 +43,11 @@
 <div class="mb-3">
     <div class="semi-toolbar">
         <!-- #region Search -->
-        <Input Placeholder="InnerBarcode" Value="@InnerBarcode" @onkeydown="HandleKeyDown" @oninput="InnerBarcodeInputChanged" />
-        <Input Placeholder="OuterBarcode" Value="@OuterBarcode" @onkeydown="HandleKeyDown" @oninput="OuterBarcodeInputChanged" />
-        <Input Placeholder="Model" Value="@Model" @onkeydown="HandleKeyDown" @oninput="ModelInputChanged" />
+        <ItsmSearchInput Placeholder="InnerBarcode" @bind-Value="InnerBarcode" OnPressEnter="Search" />
+        <ItsmSearchInput Placeholder="OuterBarcode" @bind-Value="OuterBarcode" OnPressEnter="Search" />
+        <ItsmSearchInput Placeholder="Model" @bind-Value="Model" OnPressEnter="Search" />
         @* <Input Placeholder="MotorBarcode" Value="@MotorBarcode" @onkeydown="HandleKeyDown" @oninput="MotorBarcodeInputChanged" /> *@
-        <Input Placeholder="ScrapDescription" Value="@ScrapDescription" @onkeydown="HandleKeyDown" @oninput="ScrapInputChanged" />
+        <ItsmSearchInput Placeholder="ScrapDescription" @bind-Value="ScrapDescription" OnPressEnter="Search" />
         <div class="semi-toolbar-actions">
             <button type="button" @onclick="Search" class="itsm-btn-search"><Icon Type="search" /> Search</button>
             <button type="button" @onclick="Reset"><Icon Type="undo" /> Reset</button>

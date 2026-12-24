@@ -204,11 +204,11 @@ namespace AquaSolution.Server.Services.ITSuport.RequestSuportCategories
         }
         public async Task<PagedResult<RequestSuportDto>> GetPagedAsync(RequestSuportQueryDto request)
         {
-            var users = _userRepo.Query();
-            var requestSuports = _requestSuportRepo.Query();
-            var categories = _requestSuportCategoryRepo.Query();
-            var departments = _departmentRepo.Query();
-            var factories = _factoryRepo.Query();
+            var users = _userRepo.Query().AsNoTracking();
+            var requestSuports = _requestSuportRepo.Query().AsNoTracking();
+            var categories = _requestSuportCategoryRepo.Query().AsNoTracking();
+            var departments = _departmentRepo.Query().AsNoTracking();
+            var factories = _factoryRepo.Query().AsNoTracking();
 
             var query = from requestSuport in requestSuports
                         join created in users on requestSuport.CreatedById equals created.Id

@@ -120,33 +120,6 @@ namespace AquaSolution.Client.Pages.ScanSemi
         private string? MotorBarcode { get; set; }
         private string? Model { get; set; }
         private string? ScrapDescription { get; set; }
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void InnerBarcodeInputChanged(ChangeEventArgs e)
-        {
-            InnerBarcode = e.Value?.ToString();
-        }
-        private void OuterBarcodeInputChanged(ChangeEventArgs e)
-        {
-            OuterBarcode = e.Value?.ToString();
-        }
-        private void ModelInputChanged(ChangeEventArgs e)
-        {
-            Model = e.Value?.ToString();
-        }
-        private void MotorBarcodeInputChanged(ChangeEventArgs e)
-        {
-            MotorBarcode = e.Value?.ToString();
-        }
-        private void ScrapInputChanged(ChangeEventArgs e)
-        {
-            ScrapDescription = e.Value?.ToString();
-        }
         private Task Search()
         {
             try

@@ -10,7 +10,7 @@
     <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
 
         <!-- #region Search -->
-        <Input Placeholder="PackNo" Value="@PackNo" style="width: 220px;" @onkeydown="HandleKeyDown" @oninput="PackNoInputChanged" />
+        <ItsmSearchInput Placeholder="PackNo" @bind-Value="PackNo" Style="width: 220px;" OnPressEnter="Search" />
         <button type="button" @onclick="Search" class="itsm-btn-search"><Icon Type="search" /> Search</button>
         <button type="button" @onclick="Reset"><Icon Type="undo" /> Reset</button>
         <button type="button" @onclick="ExportExcel" class="itsm-btn-excel"><Icon Type="file-excel" /> Export Excel</button>
