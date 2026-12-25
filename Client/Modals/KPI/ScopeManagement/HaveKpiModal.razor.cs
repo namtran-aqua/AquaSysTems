@@ -82,9 +82,9 @@ namespace AquaSolution.Client.Modals.KPI.ScopeManagement
             }
         }
 
-        private void OnSearchInputChanged(ChangeEventArgs e)
+        private void OnSearchChanged(string? value)
         {
-            searchKeyword = e.Value?.ToString() ?? string.Empty;
+            searchKeyword = value ?? string.Empty;
             ApplyFilter();
         }
 

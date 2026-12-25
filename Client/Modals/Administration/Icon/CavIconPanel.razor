@@ -1,11 +1,12 @@
 @using AntDesign
 @using AquaSolution.Client.Components.Common
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-    <Input Placeholder="Tìm icon theo tên hoặc tiếng Việt (vd: it, kpi, y tế, kho, phế liệu, user, chart...)"
-           Value="@_searchText"
-           @oninput="OnSearchInput"
-           AllowClear="true"
-           Style="flex:1;" />
+    <ItsmSearchInput Placeholder="Tìm icon theo tên hoặc tiếng Việt (vd: it, kpi, y tế, kho, phế liệu, user, chart...)"
+                     @bind-Value="_searchText"
+                     DebounceMilliseconds="250"
+                     OnSearch="OnSearchChanged"
+                     AllowClear="true"
+                     Style="flex:1;" />
     @if (!string.IsNullOrWhiteSpace(RadioValue))
     {
         <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:#E0F2FE;border:1px solid #BAE6FD;color:#0068BD;font-size:12.5px;font-weight:600;white-space:nowrap;">

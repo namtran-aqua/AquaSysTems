@@ -1,4 +1,4 @@
-﻿
+
 using AntDesign;
 using AquaSolution.Client.Common;
 using AquaSolution.Shared.Departments;
@@ -471,20 +471,9 @@ namespace AquaSolution.Client.Modals.KPI.UserTask
         private async Task Reset()
         {
             TaskName = null;
+            DataFilter = DataSource;
             tableRef?.ReloadData();
             await InvokeAsync(StateHasChanged);
-            DataFilter = DataSource;
-        }
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void TaskNameInputChanged(ChangeEventArgs e)
-        {
-            TaskName = e.Value?.ToString();
         }
         #endregion
         #region Filter

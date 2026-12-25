@@ -483,29 +483,26 @@
             </Button>
         }
         <!-- Requester name -->
-        <Input Placeholder="Requester name"
-               Value="@RequesterName"
-               @oninput="RequesterNameInputChanged"
-               @onkeydown="HandleKeyDown">
+        <ItsmSearchInput Placeholder="Requester name"
+                         @bind-Value="RequesterName"
+                         OnPressEnter="Search">
             <Prefix><Icon Type="user" /></Prefix>
-        </Input>
+        </ItsmSearchInput>
 
         <!-- Requester email -->
-        <Input Placeholder="Email"
-               Value="@Requesteremail"
-               @oninput="RequesteremailInputChanged"
-               @onkeydown="HandleKeyDown">
+        <ItsmSearchInput Placeholder="Email"
+                         @bind-Value="Requesteremail"
+                         OnPressEnter="Search">
             <Prefix><Icon Type="mail" /></Prefix>
-        </Input>
+        </ItsmSearchInput>
 
         <!-- Ticket code -->
-        <Input Class="its-filter-code"
-               Placeholder="Ticket code"
-               Value="@TicketCode"
-               @oninput="TicketCodeInputChanged"
-               @onkeydown="HandleKeyDown">
+        <ItsmSearchInput Class="its-filter-code"
+                         Placeholder="Ticket code"
+                         @bind-Value="TicketCode"
+                         OnPressEnter="Search">
             <Prefix><Icon Type="barcode" /></Prefix>
-        </Input>
+        </ItsmSearchInput>
 
         <!-- Status multi-select -->
        <Select Mode="SelectMode.Multiple"

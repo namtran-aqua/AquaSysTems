@@ -86,7 +86,7 @@
         {
             <div style="display: flex;  align-items: center; margin-bottom: 10px;">
                 <!-- #region Search -->
-                <Input Placeholder="Task Name" Value="@TaskName" style="margin-left:2px;width:190px;font-size:12px" @onkeydown="HandleKeyDown" @oninput="TaskNameInputChanged" />
+                <ItsmSearchInput Placeholder="Task Name" @bind-Value="TaskName" Style="margin-left:2px;width:190px;font-size:12px" OnPressEnter="Search" />
                 <button @onclick="Search" style="margin-left:5px;border-color:#fff"><Icon Type="search" />Search</button>
                 <button @onclick="Reset" style="margin-left:5px;border-color:#fff"><Icon Type="undo" />Reset</button>
                 <!-- #endregion -->

@@ -155,21 +155,10 @@ namespace AquaSolution.Client.Pages.KPI.KPITask
         }
         private async Task Reset()
         {
-            TaskName =null;
+            TaskName = null;
+            DataFilter = DataSource;
             tableRef?.ReloadData();
             await InvokeAsync(StateHasChanged);
-            DataFilter = DataSource;
-        }   
-        private async Task HandleKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter")
-            {
-                await Search();
-            }
-        }
-        private void TaskNameInputChanged(ChangeEventArgs e)
-        {
-            TaskName = e.Value?.ToString();
         }
         #endregion
         #region Filter

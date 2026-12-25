@@ -203,9 +203,9 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
             ApplyScopeFilter();
         }
 
-        private void SearchInputChanged(ChangeEventArgs e)
+        private void OnScopeSearch(string? value)
         {
-            searchKeyword = e.Value?.ToString() ?? string.Empty;
+            searchKeyword = value ?? string.Empty;
             ApplyScopeFilter();
         }
 
@@ -259,9 +259,9 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
             ApplyMatrixFilter();
         }
 
-        private void MatrixSearchInputChanged(ChangeEventArgs e)
+        private void OnMatrixSearch(string? value)
         {
-            matrixSearchKeyword = e.Value?.ToString() ?? string.Empty;
+            matrixSearchKeyword = value ?? string.Empty;
             ApplyMatrixFilter();
         }
 
@@ -325,9 +325,9 @@ namespace AquaSolution.Client.Pages.KPI.ScopeManagement
             return item.MissingMonthNumbers;
         }
 
-        private void MissingSearchInputChanged(ChangeEventArgs e)
+        private void OnMissingSearch(string? value)
         {
-            missingSearchKeyword = e.Value?.ToString() ?? string.Empty;
+            missingSearchKeyword = value ?? string.Empty;
             ApplyMissingFilter();
         }
 

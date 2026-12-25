@@ -41,12 +41,13 @@
         </div>
 
         <div style="flex: 1; min-width: 200px;">
-            <Input Placeholder="Tìm Mã NV, Họ tên, Phòng ban, Chức vụ..."
-                   Value="@searchKeyword"
-                   @oninput="OnSearchInputChanged"
-                   AllowClear="true">
+            <ItsmSearchInput Placeholder="Tìm Mã NV, Họ tên, Phòng ban, Chức vụ..."
+                             @bind-Value="searchKeyword"
+                             DebounceMilliseconds="300"
+                             OnSearch="OnSearchChanged"
+                             AllowClear="true">
                 <Prefix><Icon Type="search" Style="color:#94a3b8;" /></Prefix>
-            </Input>
+            </ItsmSearchInput>
         </div>
 
         <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;">
